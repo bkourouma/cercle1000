@@ -1,0 +1,141 @@
+import { db } from "@/lib/db";
+import { logError, logInfo, logWarn } from "@/lib/logging";
+
+export type NotificationPayload = {
+  channel: "email" | "in_app";
+  payloadSummary: string;
+  status?: "queued" | "sent" | "failed";
+  type: string;
+  userId: string;
+};
+
+function normalizeSummary(payloadSummary: string) {
+  return payloadSummary.replace(/\s+/g, " ").trim().slice(0, 280);
+}
+
+function shouldMarkAsSent(channel: NotificationPayload["channel"]) {
+  return channel === "in_app" || process.env.EMAIL_PROVIDER_MODE === "log";
+}
+
+export async function queueNotification(payload: NotificationPayload) {
+  const payloadSummary = normalizeSummary(payload.payloadSummary);
+  const status = payload.status ?? (shouldMarkAsSent(payload.channel) ? "sent" : "queued");
+  const sentAt = status === "sent" ? new Date() : null;
+
+  try {
+    const existing = await db.notification.findFirst({
+      where: {
+        channel: payload.channel,
+        payloadSummary,
+        status: {
+          in: ["queued", "sent"]
+        },
+        type: payload.type,
+        userId: payload.userId
+      },
+      orderBy: [{ createdAt: "desc" }]
+    });
+
+    if (existing) {
+      logWarn("Notification deduplicated", {
+        channel: payload.channel,
+        notificationId: existing.id,
+        type: payload.type,
+        userId: payload.userId
+      });
+      return existing;
+    }
+
+    const created = await db.notification.create({
+      data: {
+        channel: payload.channel,
+        payloadSummary,
+        sentAt,
+        status,
+        type: payload.type,
+        userId: payload.userId
+      }
+    });
+
+    logInfo("Notification queued", {
+      channel: payload.channel,
+      notificationId: created.id,
+      status,
+      type: payload.type,
+      userId: payload.userId
+    });
+
+    return created;
+  } catch (error) {
+    logError("Notification queue failed", {
+      channel: payload.channel,
+      error: error instanceof Error ? error.message : "unknown",
+      type: payload.type,
+      userId: payload.userId
+    });
+    return null;
+  }
+}
+
+export async function sendEmailVerificationNotification(
+  userId: string,
+  email: string,
+  verificationUrl: string
+) {
+  return queueNotification({
+    channel: "email",
+    payloadSummary: `Lien de verification envoye a ${email}: ${verificationUrl}`,
+    type: "email_verification",
+    userId
+  });
+}
+
+export async function sendWelcomeNotification(userId: string, email: string) {
+  return queueNotification({
+    channel: "email",
+    payloadSummary: `Bienvenue envoye a ${email}`,
+    type: "welcome",
+    userId
+  });
+}
+
+export async function sendPasswordResetNotification(userId: string, email: string, resetUrl: string) {
+  return queueNotification({
+    channel: "email",
+    payloadSummary: `Lien de reinitialisation envoye a ${email}: ${resetUrl}`,
+    type: "password_reset",
+    userId
+  });
+}
+
+export async function sendPaymentStatusNotification(input: {
+  amount: number;
+  currency: string;
+  offerName: string;
+  receiptUrl?: string | null;
+  status: "cancelled" | "confirmed" | "failed";
+  userId: string;
+}) {
+  const receiptLabel = input.receiptUrl ? ` Recu: ${input.receiptUrl}` : "";
+
+  return queueNotification({
+    channel: "email",
+    payloadSummary: `Paiement ${input.status} pour ${input.offerName} (${input.amount} ${input.currency}).${receiptLabel}`,
+    type: `payment_${input.status}`,
+    userId: input.userId
+  });
+}
+
+export async function sendCertificateIssuedNotification(input: {
+  certificateNumber: string;
+  courseTitle: string;
+  pdfAssetUrl: string;
+  userId: string;
+}) {
+  return queueNotification({
+    channel: "email",
+    payloadSummary: `Certificat emis pour ${input.courseTitle}. Reference ${input.certificateNumber}. Telechargement: ${input.pdfAssetUrl}`,
+    type: "certificate_issued",
+    userId: input.userId
+  });
+}

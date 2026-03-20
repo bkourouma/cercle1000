@@ -1,0 +1,894 @@
+openapi: 3.1.0
+info:
+  title: Cercle1000 MVP API
+  version: 0.1.0
+  summary: Contracts for public, member, admin, and payment workflows
+servers:
+  - url: https://api.cercle1000.local
+    description: Local placeholder server
+tags:
+  - name: Auth
+  - name: Member
+  - name: Learning
+  - name: Library
+  - name: Events
+  - name: Offers
+  - name: Payments
+  - name: Certificates
+  - name: Admin
+paths:
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new member account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSuccess'
+        '409':
+          description: Email already exists
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Start an authenticated member session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Session established
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSuccess'
+        '401':
+          description: Invalid credentials
+  /api/auth/password-reset/request:
+    post:
+      tags: [Auth]
+      summary: Request a password reset email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        '202':
+          description: Reset request accepted
+  /api/auth/password-reset/confirm:
+    post:
+      tags: [Auth]
+      summary: Reset password using a valid token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token:
+                  type: string
+                newPassword:
+                  type: string
+                  minLength: 8
+      responses:
+        '200':
+          description: Password updated
+        '400':
+          description: Invalid or expired token
+  /api/me/profile:
+    get:
+      tags: [Member]
+      summary: Retrieve the authenticated member profile
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Current profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+    patch:
+      tags: [Member]
+      summary: Update the authenticated member profile
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdateRequest'
+      responses:
+        '200':
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+  /api/me/dashboard:
+    get:
+      tags: [Member]
+      summary: Retrieve dashboard summary data for the authenticated member
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSummary'
+  /api/courses:
+    get:
+      tags: [Learning]
+      summary: List published courses with filters
+      parameters:
+        - in: query
+          name: level
+          schema:
+            type: string
+        - in: query
+          name: profession
+          schema:
+            type: string
+        - in: query
+          name: theme
+          schema:
+            type: string
+        - in: query
+          name: access
+          schema:
+            type: string
+            enum: [free, premium, offer_bound]
+      responses:
+        '200':
+          description: Course catalog
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CourseSummary'
+  /api/courses/{courseSlug}:
+    get:
+      tags: [Learning]
+      summary: Retrieve a course detail view and module structure
+      parameters:
+        - in: path
+          name: courseSlug
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Course detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseDetail'
+        '404':
+          description: Course not found
+  /api/learning/lessons/{lessonId}/complete:
+    post:
+      tags: [Learning]
+      summary: Mark a lesson as completed for the current member
+      security:
+        - sessionAuth: []
+      parameters:
+        - in: path
+          name: lessonId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Progress updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonProgressResponse'
+        '403':
+          description: Access not allowed
+  /api/library/resources:
+    get:
+      tags: [Library]
+      summary: Search and filter the resource library
+      security:
+        - sessionAuth: []
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+        - in: query
+          name: profession
+          schema:
+            type: string
+        - in: query
+          name: type
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Resource results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ResourceSummary'
+  /api/events:
+    get:
+      tags: [Events]
+      summary: List visible events
+      responses:
+        '200':
+          description: Event catalog
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EventSummary'
+  /api/events/{eventId}/registrations:
+    post:
+      tags: [Events]
+      summary: Register the current member for an event
+      security:
+        - sessionAuth: []
+      parameters:
+        - in: path
+          name: eventId
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Registration created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventRegistration'
+        '403':
+          description: Access not allowed
+        '409':
+          description: Event full or already registered
+  /api/offers:
+    get:
+      tags: [Offers]
+      summary: List published offers
+      responses:
+        '200':
+          description: Offer catalog
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OfferSummary'
+  /api/checkout/sessions:
+    post:
+      tags: [Payments]
+      summary: Create a checkout session for an offer
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [offerId]
+              properties:
+                offerId:
+                  type: string
+                couponCode:
+                  type: string
+      responses:
+        '201':
+          description: Checkout session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutSession'
+        '422':
+          description: Invalid offer or coupon
+  /api/payments/webhooks/provider:
+    post:
+      tags: [Payments]
+      summary: Receive payment provider callbacks or webhooks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '202':
+          description: Callback accepted for processing
+        '409':
+          description: Duplicate provider event ignored safely
+  /api/me/transactions:
+    get:
+      tags: [Payments]
+      summary: List the current member transaction history
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Transaction history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PaymentTransaction'
+  /api/me/certificates:
+    get:
+      tags: [Certificates]
+      summary: List certificates available to the current member
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Certificate list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Certificate'
+  /api/admin/users:
+    get:
+      tags: [Admin]
+      summary: Search and filter users in the admin back-office
+      security:
+        - sessionAuth: []
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+        - in: query
+          name: role
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminUserSummary'
+        '403':
+          description: Admin access required
+  /api/admin/users/{userId}/access:
+    patch:
+      tags: [Admin]
+      summary: Adjust a user's role or access status
+      security:
+        - sessionAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                primaryRole:
+                  type: string
+                status:
+                  type: string
+                addEntitlement:
+                  $ref: '#/components/schemas/AdminEntitlementGrant'
+      responses:
+        '200':
+          description: Access updated
+        '403':
+          description: Admin access required
+  /api/admin/courses:
+    post:
+      tags: [Admin]
+      summary: Create a course draft
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCourseCreateRequest'
+      responses:
+        '201':
+          description: Course draft created
+  /api/admin/resources:
+    post:
+      tags: [Admin]
+      summary: Create a resource draft
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminResourceCreateRequest'
+      responses:
+        '201':
+          description: Resource draft created
+  /api/admin/offers:
+    post:
+      tags: [Admin]
+      summary: Create an offer draft
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminOfferCreateRequest'
+      responses:
+        '201':
+          description: Offer draft created
+  /api/admin/events:
+    post:
+      tags: [Admin]
+      summary: Create an event draft
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminEventCreateRequest'
+      responses:
+        '201':
+          description: Event draft created
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: session
+  schemas:
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+        - firstName
+        - lastName
+        - country
+        - profession
+        - aiLevel
+        - primaryGoal
+        - preferredLanguage
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        firstName:
+          type: string
+        lastName:
+          type: string
+        country:
+          type: string
+        profession:
+          type: string
+        aiLevel:
+          type: string
+        primaryGoal:
+          type: string
+        preferredLanguage:
+          type: string
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    AuthSuccess:
+      type: object
+      properties:
+        userId:
+          type: string
+        status:
+          type: string
+        primaryRole:
+          type: string
+    Profile:
+      type: object
+      properties:
+        userId:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        country:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        profession:
+          type: string
+        aiLevel:
+          type: string
+        primaryGoal:
+          type: string
+        preferredLanguage:
+          type: string
+        avatarAssetUrl:
+          type: string
+          nullable: true
+    ProfileUpdateRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        country:
+          type: string
+        phone:
+          type: string
+        profession:
+          type: string
+        aiLevel:
+          type: string
+        primaryGoal:
+          type: string
+        preferredLanguage:
+          type: string
+    DashboardSummary:
+      type: object
+      properties:
+        activeCourses:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourseSummary'
+        recentResources:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceSummary'
+        certificates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Certificate'
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        progressPercent:
+          type: number
+    CourseSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        slug:
+          type: string
+        level:
+          type: string
+        accessPolicy:
+          type: string
+        progressPercent:
+          type: number
+          nullable: true
+    CourseDetail:
+      allOf:
+        - $ref: '#/components/schemas/CourseSummary'
+        - type: object
+          properties:
+            summary:
+              type: string
+            modules:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  title:
+                    type: string
+                  unlockPolicy:
+                    type: string
+                  lessons:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                        status:
+                          type: string
+                        isFreePreview:
+                          type: boolean
+    LessonProgressResponse:
+      type: object
+      properties:
+        lessonId:
+          type: string
+        status:
+          type: string
+        progressPercent:
+          type: number
+        nextUnlocks:
+          type: array
+          items:
+            type: string
+    ResourceSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        resourceType:
+          type: string
+        accessPolicy:
+          type: string
+        assetUrl:
+          type: string
+          nullable: true
+    EventSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        eventType:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        capacity:
+          type: integer
+        remainingSeats:
+          type: integer
+        accessPolicy:
+          type: string
+    EventRegistration:
+      type: object
+      properties:
+        id:
+          type: string
+        eventId:
+          type: string
+        userId:
+          type: string
+        status:
+          type: string
+    OfferSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        offerType:
+          type: string
+        priceAmount:
+          type: number
+        priceCurrency:
+          type: string
+        description:
+          type: string
+    CheckoutSession:
+      type: object
+      properties:
+        checkoutId:
+          type: string
+        providerName:
+          type: string
+        redirectUrl:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+    PaymentTransaction:
+      type: object
+      properties:
+        id:
+          type: string
+        offerId:
+          type: string
+        status:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        paymentMethodType:
+          type: string
+        confirmedAt:
+          type: string
+          format: date-time
+          nullable: true
+        receiptUrl:
+          type: string
+          nullable: true
+    Certificate:
+      type: object
+      properties:
+        id:
+          type: string
+        courseId:
+          type: string
+        certificateNumber:
+          type: string
+        verificationCode:
+          type: string
+        pdfAssetUrl:
+          type: string
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+        channel:
+          type: string
+        type:
+          type: string
+        status:
+          type: string
+        sentAt:
+          type: string
+          format: date-time
+          nullable: true
+    AdminUserSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        status:
+          type: string
+        primaryRole:
+          type: string
+        country:
+          type: string
+        activeEntitlements:
+          type: integer
+    AdminEntitlementGrant:
+      type: object
+      properties:
+        resourceScope:
+          type: string
+        resourceId:
+          type: string
+        endsAt:
+          type: string
+          format: date-time
+          nullable: true
+    AdminCourseCreateRequest:
+      type: object
+      required: [title, slug, level]
+      properties:
+        title:
+          type: string
+        slug:
+          type: string
+        level:
+          type: string
+        summary:
+          type: string
+        accessPolicy:
+          type: string
+    AdminResourceCreateRequest:
+      type: object
+      required: [title, slug, resourceType, format]
+      properties:
+        title:
+          type: string
+        slug:
+          type: string
+        resourceType:
+          type: string
+        format:
+          type: string
+        accessPolicy:
+          type: string
+    AdminOfferCreateRequest:
+      type: object
+      required: [name, offerType, priceAmount, priceCurrency]
+      properties:
+        name:
+          type: string
+        offerType:
+          type: string
+        priceAmount:
+          type: number
+        priceCurrency:
+          type: string
+        description:
+          type: string
+    AdminEventCreateRequest:
+      type: object
+      required: [title, eventType, startsAt, capacity, accessPolicy]
+      properties:
+        title:
+          type: string
+        eventType:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+          nullable: true
+        capacity:
+          type: integer
+        accessPolicy:
+          type: string

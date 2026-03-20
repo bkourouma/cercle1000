@@ -1,0 +1,33 @@
+﻿# Cercle1000 Development Guidelines
+
+Auto-generated from all feature plans. Last updated: 2026-03-20
+
+## Active Technologies
+- TypeScript 5.4+ on Node.js 22.12+ + Next.js App Router, React, Prisma ORM, Auth.js, PostgreSQL driver, password hashing library, payment provider SDK for card and Mobile Money, transactional email SDK, Vitest, Playwright (002-production-platform-core)
+- PostgreSQL 16+ for application data; object storage for downloadable resources and generated certificate files (002-production-platform-core)
+
+- TypeScript 5.4+ on Node.js 22.12+ + Next.js App Router, React, Prisma ORM, Auth.js, PostgreSQL driver, payment provider SDK selected for card + Mobile Money coverage, transactional email provider SDK (001-cercle-platform-mvp)
+
+## Project Structure
+
+```text
+backend/
+frontend/
+tests/
+```
+
+## Commands
+
+npm test; npm run lint
+
+## Code Style
+
+TypeScript 5.4+ on Node.js 22.12+: Follow standard conventions
+
+## Recent Changes
+- 002-production-platform-core: Added TypeScript 5.4+ on Node.js 22.12+ + Next.js App Router, React, Prisma ORM, Auth.js, PostgreSQL driver, password hashing library, payment provider SDK for card and Mobile Money, transactional email SDK, Vitest, Playwright
+
+- 001-cercle-platform-mvp: Added TypeScript 5.4+ on Node.js 22.12+ + Next.js App Router, React, Prisma ORM, Auth.js, PostgreSQL driver, payment provider SDK selected for card + Mobile Money coverage, transactional email provider SDK
+
+<!-- MANUAL ADDITIONS START -->
+<!-- MANUAL ADDITIONS END -->

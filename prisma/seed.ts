@@ -1,0 +1,790 @@
+import bcrypt from "bcryptjs";
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
+
+const SEED_NOW = new Date("2026-03-20T09:00:00.000Z");
+const YEAR_END = new Date("2026-12-31T23:59:59.000Z");
+const YEAR_START = new Date("2026-01-01T00:00:00.000Z");
+
+async function upsertUser(input: {
+  email: string;
+  firstName: string;
+  lastName: string;
+  password: string;
+  profession: string;
+  role: "admin" | "member_free" | "member_premium";
+  status?: "active" | "pending_verification";
+}) {
+  const passwordHash = await bcrypt.hash(input.password, 12);
+  const isVerified = (input.status ?? "active") === "active";
+  const profileData = {
+    aiLevel: input.role === "admin" ? "avance" : "debutant",
+    country: "Cote d'Ivoire",
+    firstName: input.firstName,
+    lastName: input.lastName,
+    preferredLanguage: "fr",
+    primaryGoal: "Structurer la croissance",
+    profession: input.profession
+  };
+
+  const user = await prisma.user.upsert({
+    where: { email: input.email },
+    update: {
+      emailVerifiedAt: isVerified ? SEED_NOW : null,
+      passwordHash,
+      primaryRole: input.role,
+      status: input.status ?? "active"
+    },
+    create: {
+      email: input.email,
+      emailVerifiedAt: isVerified ? SEED_NOW : null,
+      passwordHash,
+      primaryRole: input.role,
+      status: input.status ?? "active"
+    }
+  });
+
+  await prisma.profile.upsert({
+    where: { userId: user.id },
+    update: profileData,
+    create: {
+      ...profileData,
+      userId: user.id
+    }
+  });
+
+  return user;
+}
+
+async function upsertNotification(input: {
+  channel: "email" | "in_app";
+  payloadSummary: string;
+  status: "queued" | "sent";
+  type: string;
+  userId: string;
+}) {
+  const existing = await prisma.notification.findFirst({
+    where: {
+      channel: input.channel,
+      type: input.type,
+      userId: input.userId
+    }
+  });
+
+  if (existing) {
+    return prisma.notification.update({
+      where: { id: existing.id },
+      data: {
+        payloadSummary: input.payloadSummary,
+        sentAt: input.status === "sent" ? SEED_NOW : null,
+        status: input.status
+      }
+    });
+  }
+
+  return prisma.notification.create({
+    data: {
+      channel: input.channel,
+      payloadSummary: input.payloadSummary,
+      sentAt: input.status === "sent" ? SEED_NOW : null,
+      status: input.status,
+      type: input.type,
+      userId: input.userId
+    }
+  });
+}
+
+async function main() {
+  const admin = await upsertUser({
+    email: "admin@cercle1000.local",
+    firstName: "Aminata",
+    lastName: "Konate",
+    password: "Admin123!",
+    profession: "Operations",
+    role: "admin"
+  });
+
+  const member = await upsertUser({
+    email: "member@cercle1000.local",
+    firstName: "Awa",
+    lastName: "Traore",
+    password: "Member123!",
+    profession: "Entrepreneure",
+    role: "member_free"
+  });
+
+  const premiumMember = await upsertUser({
+    email: "premium@cercle1000.local",
+    firstName: "Mariam",
+    lastName: "Doumbia",
+    password: "Premium123!",
+    profession: "Consultante",
+    role: "member_premium"
+  });
+
+  await upsertUser({
+    email: "pending@cercle1000.local",
+    firstName: "Kady",
+    lastName: "Bamba",
+    password: "Pending123!",
+    profession: "Formatrice",
+    role: "member_free",
+    status: "pending_verification"
+  });
+
+  await prisma.siteContent.upsert({
+    where: { slug: "homepage-hero" },
+    update: {
+      audienceScope: "public",
+      body: "Accedez aux formations, aux evenements premium et aux ressources actionnables.",
+      contentType: "hero",
+      sortOrder: 0,
+      status: "published",
+      title: "Passez a l'action avec l'IA"
+    },
+    create: {
+      audienceScope: "public",
+      body: "Accedez aux formations, aux evenements premium et aux ressources actionnables.",
+      contentType: "hero",
+      slug: "homepage-hero",
+      sortOrder: 0,
+      status: "published",
+      title: "Passez a l'action avec l'IA"
+    }
+  });
+
+  await prisma.blogPost.upsert({
+    where: { slug: "strategie-ia-pour-pme" },
+    update: {
+      authorUserId: admin.id,
+      body: "Un cadre simple pour prioriser les cas d'usage IA a fort impact.",
+      excerpt: "Comment lancer une feuille de route IA sans complexite.",
+      publishedAt: SEED_NOW,
+      status: "published",
+      title: "Strategie IA pour PME"
+    },
+    create: {
+      authorUserId: admin.id,
+      body: "Un cadre simple pour prioriser les cas d'usage IA a fort impact.",
+      excerpt: "Comment lancer une feuille de route IA sans complexite.",
+      publishedAt: SEED_NOW,
+      slug: "strategie-ia-pour-pme",
+      status: "published",
+      title: "Strategie IA pour PME"
+    }
+  });
+
+  const course = await prisma.course.upsert({
+    where: { slug: "foundations-ia" },
+    update: {
+      accessPolicy: "member",
+      audienceProfessionTags: "entrepreneure,manager",
+      level: "debutant",
+      status: "published",
+      summary: "Parcours introductif pour prendre en main les usages IA.",
+      title: "Fondations IA pour entrepreneures"
+    },
+    create: {
+      accessPolicy: "member",
+      audienceProfessionTags: "entrepreneure,manager",
+      level: "debutant",
+      slug: "foundations-ia",
+      status: "published",
+      summary: "Parcours introductif pour prendre en main les usages IA.",
+      title: "Fondations IA pour entrepreneures"
+    }
+  });
+
+  const premiumCourse = await prisma.course.upsert({
+    where: { slug: "pilotage-ia-avance" },
+    update: {
+      accessPolicy: "premium",
+      audienceProfessionTags: "consultante,manager",
+      level: "intermediaire",
+      status: "published",
+      summary: "Maitrisez le pilotage d'initiatives IA et la gouvernance operationnelle.",
+      title: "Pilotage IA avance"
+    },
+    create: {
+      accessPolicy: "premium",
+      audienceProfessionTags: "consultante,manager",
+      level: "intermediaire",
+      slug: "pilotage-ia-avance",
+      status: "published",
+      summary: "Maitrisez le pilotage d'initiatives IA et la gouvernance operationnelle.",
+      title: "Pilotage IA avance"
+    }
+  });
+
+  const foundationsModule = await prisma.module.upsert({
+    where: {
+      courseId_orderIndex: {
+        courseId: course.id,
+        orderIndex: 1
+      }
+    },
+    update: {
+      status: "published",
+      title: "Demarrer avec les bons cas d'usage",
+      unlockPolicy: "sequential"
+    },
+    create: {
+      courseId: course.id,
+      orderIndex: 1,
+      status: "published",
+      title: "Demarrer avec les bons cas d'usage",
+      unlockPolicy: "sequential"
+    }
+  });
+
+  const premiumModule = await prisma.module.upsert({
+    where: {
+      courseId_orderIndex: {
+        courseId: premiumCourse.id,
+        orderIndex: 1
+      }
+    },
+    update: {
+      status: "published",
+      title: "Gouvernance et pilotage",
+      unlockPolicy: "sequential"
+    },
+    create: {
+      courseId: premiumCourse.id,
+      orderIndex: 1,
+      status: "published",
+      title: "Gouvernance et pilotage",
+      unlockPolicy: "sequential"
+    }
+  });
+
+  const lessonOne = await prisma.lesson.upsert({
+    where: {
+      moduleId_orderIndex: {
+        moduleId: foundationsModule.id,
+        orderIndex: 1
+      }
+    },
+    update: {
+      contentBody: "Commencez par inventorier les taches frequentes et repetitives.",
+      estimatedMinutes: 12,
+      lessonType: "video",
+      slug: "identifier-les-taches-repetitives",
+      status: "published",
+      title: "Identifier les taches repetitives"
+    },
+    create: {
+      contentBody: "Commencez par inventorier les taches frequentes et repetitives.",
+      estimatedMinutes: 12,
+      lessonType: "video",
+      moduleId: foundationsModule.id,
+      orderIndex: 1,
+      slug: "identifier-les-taches-repetitives",
+      status: "published",
+      title: "Identifier les taches repetitives"
+    }
+  });
+
+  const lessonTwo = await prisma.lesson.upsert({
+    where: {
+      moduleId_orderIndex: {
+        moduleId: foundationsModule.id,
+        orderIndex: 2
+      }
+    },
+    update: {
+      contentBody: "Priorisez les gains rapides et les usages repetables.",
+      estimatedMinutes: 10,
+      lessonType: "text",
+      slug: "choisir-les-premiers-automatismes",
+      status: "published",
+      title: "Choisir les premiers automatismes"
+    },
+    create: {
+      contentBody: "Priorisez les gains rapides et les usages repetables.",
+      estimatedMinutes: 10,
+      lessonType: "text",
+      moduleId: foundationsModule.id,
+      orderIndex: 2,
+      slug: "choisir-les-premiers-automatismes",
+      status: "published",
+      title: "Choisir les premiers automatismes"
+    }
+  });
+
+  const premiumLesson = await prisma.lesson.upsert({
+    where: {
+      moduleId_orderIndex: {
+        moduleId: premiumModule.id,
+        orderIndex: 1
+      }
+    },
+    update: {
+      contentBody: "Cadrez vos rituels de pilotage, KPI et revues de risque.",
+      estimatedMinutes: 18,
+      isFreePreview: false,
+      lessonType: "video",
+      slug: "piloter-un-programme-ia",
+      status: "published",
+      title: "Piloter un programme IA"
+    },
+    create: {
+      contentBody: "Cadrez vos rituels de pilotage, KPI et revues de risque.",
+      estimatedMinutes: 18,
+      isFreePreview: false,
+      lessonType: "video",
+      moduleId: premiumModule.id,
+      orderIndex: 1,
+      slug: "piloter-un-programme-ia",
+      status: "published",
+      title: "Piloter un programme IA"
+    }
+  });
+
+  const freeResource = await prisma.resource.upsert({
+    where: { slug: "guide-prompts-fondations" },
+    update: {
+      accessPolicy: "free",
+      assetUrl: "/downloads/guide-prompts-fondations.pdf",
+      format: "pdf",
+      professionTags: "entrepreneure,manager",
+      resourceType: "guide",
+      status: "published",
+      themeTags: "prompting,productivite",
+      title: "Guide de prompts fondamentaux"
+    },
+    create: {
+      accessPolicy: "free",
+      assetUrl: "/downloads/guide-prompts-fondations.pdf",
+      format: "pdf",
+      professionTags: "entrepreneure,manager",
+      resourceType: "guide",
+      slug: "guide-prompts-fondations",
+      status: "published",
+      themeTags: "prompting,productivite",
+      title: "Guide de prompts fondamentaux"
+    }
+  });
+
+  const premiumResource = await prisma.resource.upsert({
+    where: { slug: "checklist-deploiement-ia" },
+    update: {
+      accessPolicy: "premium",
+      assetUrl: "/downloads/checklist-deploiement-ia.pdf",
+      format: "pdf",
+      professionTags: "entrepreneure,manager",
+      resourceType: "checklist",
+      status: "published",
+      themeTags: "deploiement,operations",
+      title: "Checklist de deploiement IA"
+    },
+    create: {
+      accessPolicy: "premium",
+      assetUrl: "/downloads/checklist-deploiement-ia.pdf",
+      format: "pdf",
+      professionTags: "entrepreneure,manager",
+      resourceType: "checklist",
+      slug: "checklist-deploiement-ia",
+      status: "published",
+      themeTags: "deploiement,operations",
+      title: "Checklist de deploiement IA"
+    }
+  });
+
+  await prisma.lesson.update({
+    where: { id: lessonOne.id },
+    data: {
+      resources: {
+        set: [{ id: freeResource.id }, { id: premiumResource.id }]
+      }
+    }
+  });
+
+  await prisma.lesson.update({
+    where: { id: lessonTwo.id },
+    data: {
+      resources: {
+        set: [{ id: premiumResource.id }]
+      }
+    }
+  });
+
+  await prisma.lesson.update({
+    where: { id: premiumLesson.id },
+    data: {
+      resources: {
+        set: [{ id: premiumResource.id }]
+      }
+    }
+  });
+
+  await prisma.favoriteResource.upsert({
+    where: {
+      userId_resourceId: {
+        resourceId: premiumResource.id,
+        userId: premiumMember.id
+      }
+    },
+    update: {},
+    create: {
+      resourceId: premiumResource.id,
+      userId: premiumMember.id
+    }
+  });
+
+  await prisma.certificatePolicy.upsert({
+    where: { id: "foundations-ia-certificate-policy" },
+    update: {
+      courseId: course.id,
+      requiresAllLessonsCompleted: true,
+      status: "published"
+    },
+    create: {
+      courseId: course.id,
+      id: "foundations-ia-certificate-policy",
+      requiresAllLessonsCompleted: true,
+      status: "published"
+    }
+  });
+
+  await prisma.certificatePolicy.upsert({
+    where: { id: "pilotage-ia-certificate-policy" },
+    update: {
+      courseId: premiumCourse.id,
+      requiresAllLessonsCompleted: true,
+      status: "published"
+    },
+    create: {
+      courseId: premiumCourse.id,
+      id: "pilotage-ia-certificate-policy",
+      requiresAllLessonsCompleted: true,
+      status: "published"
+    }
+  });
+
+  await prisma.offer.upsert({
+    where: { slug: "premium-monthly" },
+    update: {
+      billingInterval: "monthly",
+      description: "Acces premium au programme et aux ateliers.",
+      launchCountryScope: "CI",
+      name: "Cercle Premium Mensuel",
+      offerType: "subscription_monthly",
+      priceAmount: "25000",
+      priceCurrency: "XOF",
+      status: "published"
+    },
+    create: {
+      billingInterval: "monthly",
+      description: "Acces premium au programme et aux ateliers.",
+      launchCountryScope: "CI",
+      name: "Cercle Premium Mensuel",
+      offerType: "subscription_monthly",
+      priceAmount: "25000",
+      priceCurrency: "XOF",
+      slug: "premium-monthly",
+      status: "published"
+    }
+  });
+
+  const premiumOffer = await prisma.offer.findUniqueOrThrow({
+    where: { slug: "premium-monthly" }
+  });
+
+  await prisma.entitlementRule.upsert({
+    where: { id: "premium-membership-rule" },
+    update: {
+      accessLevel: "premium",
+      durationPolicy: "subscription_active",
+      offerId: premiumOffer.id,
+      resourceId: "premium",
+      resourceScope: "membership"
+    },
+    create: {
+      accessLevel: "premium",
+      durationPolicy: "subscription_active",
+      id: "premium-membership-rule",
+      offerId: premiumOffer.id,
+      resourceId: "premium",
+      resourceScope: "membership"
+    }
+  });
+
+  await prisma.coupon.upsert({
+    where: { code: "WELCOME10" },
+    update: {
+      discountType: "percent",
+      discountValue: "10",
+      status: "published",
+      validFrom: YEAR_START,
+      validUntil: YEAR_END
+    },
+    create: {
+      code: "WELCOME10",
+      discountType: "percent",
+      discountValue: "10",
+      status: "published",
+      validFrom: YEAR_START,
+      validUntil: YEAR_END
+    }
+  });
+
+  const premiumEvent = await prisma.event.upsert({
+    where: { slug: "masterclass-productivite-ia" },
+    update: {
+      accessPolicy: "premium",
+      capacity: 100,
+      eventType: "masterclass",
+      locationType: "online",
+      locationValue: "Zoom",
+      startsAt: new Date("2026-04-15T18:00:00.000Z"),
+      status: "published",
+      title: "Masterclass Productivite IA"
+    },
+    create: {
+      accessPolicy: "premium",
+      capacity: 100,
+      eventType: "masterclass",
+      locationType: "online",
+      locationValue: "Zoom",
+      slug: "masterclass-productivite-ia",
+      startsAt: new Date("2026-04-15T18:00:00.000Z"),
+      status: "published",
+      title: "Masterclass Productivite IA"
+    }
+  });
+
+  await prisma.entitlement.upsert({
+    where: {
+      id: `${premiumMember.id}-${premiumOffer.id}-membership-premium`
+    },
+    update: {
+      endsAt: null,
+      grantedAt: SEED_NOW,
+      sourceReferenceId: "seed-confirmed-payment",
+      startsAt: SEED_NOW,
+      status: "active"
+    },
+    create: {
+      endsAt: null,
+      grantedAt: SEED_NOW,
+      id: `${premiumMember.id}-${premiumOffer.id}-membership-premium`,
+      resourceId: "premium",
+      resourceScope: "membership",
+      sourceReferenceId: "seed-confirmed-payment",
+      sourceType: "payment",
+      startsAt: SEED_NOW,
+      status: "active",
+      userId: premiumMember.id
+    }
+  });
+
+  await prisma.paymentTransaction.upsert({
+    where: {
+      providerReference: "seed-pending-payment"
+    },
+    update: {
+      amount: "25000",
+      currency: "XOF",
+      offerId: premiumOffer.id,
+      paymentMethodType: "mobile_money",
+      providerName: "mockpay",
+      receiptUrl: null,
+      status: "pending_confirmation",
+      userId: member.id
+    },
+    create: {
+      amount: "25000",
+      currency: "XOF",
+      offerId: premiumOffer.id,
+      paymentMethodType: "mobile_money",
+      providerName: "mockpay",
+      providerReference: "seed-pending-payment",
+      receiptUrl: null,
+      status: "pending_confirmation",
+      userId: member.id
+    }
+  });
+
+  await prisma.paymentTransaction.upsert({
+    where: {
+      providerReference: "seed-confirmed-payment"
+    },
+    update: {
+      amount: "25000",
+      confirmedAt: SEED_NOW,
+      currency: "XOF",
+      offerId: premiumOffer.id,
+      paymentMethodType: "card",
+      providerName: "mockpay",
+      receiptUrl: "/downloads/seed-confirmed-payment-receipt.pdf",
+      status: "confirmed",
+      userId: premiumMember.id
+    },
+    create: {
+      amount: "25000",
+      confirmedAt: SEED_NOW,
+      currency: "XOF",
+      offerId: premiumOffer.id,
+      paymentMethodType: "card",
+      providerName: "mockpay",
+      providerReference: "seed-confirmed-payment",
+      receiptUrl: "/downloads/seed-confirmed-payment-receipt.pdf",
+      status: "confirmed",
+      userId: premiumMember.id
+    }
+  });
+
+  await prisma.eventRegistration.upsert({
+    where: {
+      eventId_userId: {
+        eventId: premiumEvent.id,
+        userId: premiumMember.id
+      }
+    },
+    update: {
+      sourceType: "payment",
+      status: "confirmed"
+    },
+    create: {
+      eventId: premiumEvent.id,
+      sourceType: "payment",
+      status: "confirmed",
+      userId: premiumMember.id
+    }
+  });
+
+  await prisma.lessonProgress.upsert({
+    where: {
+      userId_lessonId: {
+        lessonId: lessonOne.id,
+        userId: member.id
+      }
+    },
+    update: {
+      lastViewedAt: SEED_NOW,
+      progressPercent: 35,
+      status: "in_progress"
+    },
+    create: {
+      lastViewedAt: SEED_NOW,
+      lessonId: lessonOne.id,
+      progressPercent: 35,
+      status: "in_progress",
+      userId: member.id
+    }
+  });
+
+  await prisma.lessonProgress.upsert({
+    where: {
+      userId_lessonId: {
+        lessonId: lessonOne.id,
+        userId: premiumMember.id
+      }
+    },
+    update: {
+      completedAt: SEED_NOW,
+      lastViewedAt: SEED_NOW,
+      progressPercent: 100,
+      status: "completed"
+    },
+    create: {
+      completedAt: SEED_NOW,
+      lastViewedAt: SEED_NOW,
+      lessonId: lessonOne.id,
+      progressPercent: 100,
+      status: "completed",
+      userId: premiumMember.id
+    }
+  });
+
+  await prisma.lessonProgress.upsert({
+    where: {
+      userId_lessonId: {
+        lessonId: lessonTwo.id,
+        userId: premiumMember.id
+      }
+    },
+    update: {
+      completedAt: SEED_NOW,
+      lastViewedAt: SEED_NOW,
+      progressPercent: 100,
+      status: "completed"
+    },
+    create: {
+      completedAt: SEED_NOW,
+      lastViewedAt: SEED_NOW,
+      lessonId: lessonTwo.id,
+      progressPercent: 100,
+      status: "completed",
+      userId: premiumMember.id
+    }
+  });
+
+  await prisma.certificate.upsert({
+    where: {
+      certificateNumber: "CDC1000-SEED01"
+    },
+    update: {
+      courseId: course.id,
+      issuedAt: SEED_NOW,
+      pdfAssetUrl: "/downloads/certificate-foundations-ia-premium.pdf",
+      status: "issued",
+      userId: premiumMember.id,
+      verificationCode: "VERIFY-S1"
+    },
+    create: {
+      certificateNumber: "CDC1000-SEED01",
+      courseId: course.id,
+      issuedAt: SEED_NOW,
+      pdfAssetUrl: "/downloads/certificate-foundations-ia-premium.pdf",
+      status: "issued",
+      userId: premiumMember.id,
+      verificationCode: "VERIFY-S1"
+    }
+  });
+
+  await upsertNotification({
+    channel: "in_app",
+    payloadSummary: "Compte admin seed pret.",
+    status: "sent",
+    type: "seed_admin_ready",
+    userId: admin.id
+  });
+
+  await upsertNotification({
+    channel: "email",
+    payloadSummary: "Bienvenue dans le Cercle des 1000. Votre compte membre seed est pret.",
+    status: "sent",
+    type: "welcome",
+    userId: member.id
+  });
+
+  await upsertNotification({
+    channel: "email",
+    payloadSummary: "Paiement confirme pour Cercle Premium Mensuel. Recu: /downloads/seed-confirmed-payment-receipt.pdf",
+    status: "sent",
+    type: "payment_confirmed",
+    userId: premiumMember.id
+  });
+
+  await upsertNotification({
+    channel: "email",
+    payloadSummary: "Certificat emis pour Fondations IA pour entrepreneures. Reference CDC1000-SEED01.",
+    status: "sent",
+    type: "certificate_issued",
+    userId: premiumMember.id
+  });
+
+  console.log("Seed complete");
+}
+
+main()
+  .catch((error) => {
+    console.error("Seed failed", error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

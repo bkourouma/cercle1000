@@ -1,0 +1,65 @@
+openapi: 3.1.0
+info:
+  title: Cercle1000 Production Core API
+  version: 0.2.0
+  summary: Persistent identity, admin CRUD, billing, and learning contracts
+paths:
+  /api/auth/register:
+    post:
+      summary: Create a persistent member account
+  /api/auth/login:
+    post:
+      summary: Authenticate against stored credentials
+  /api/auth/password-reset/request:
+    post:
+      summary: Create a stored password reset request
+  /api/auth/password-reset/confirm:
+    post:
+      summary: Consume a valid password reset token
+  /api/me/profile:
+    get:
+      summary: Retrieve the persisted member profile
+    patch:
+      summary: Update the persisted member profile
+  /api/admin/users:
+    get:
+      summary: Search stored users
+  /api/admin/users/{userId}/access:
+    patch:
+      summary: Persist a role or status change for a user
+  /api/admin/courses:
+    post:
+      summary: Create a stored course draft
+  /api/admin/resources:
+    post:
+      summary: Create a stored resource draft
+  /api/admin/offers:
+    post:
+      summary: Create a stored offer draft
+  /api/admin/events:
+    post:
+      summary: Create a stored event draft
+  /api/offers:
+    get:
+      summary: List persisted published offers
+  /api/checkout/sessions:
+    post:
+      summary: Initiate a real provider-backed checkout session
+  /api/payments/webhooks/provider:
+    post:
+      summary: Reconcile provider events into stored transactions and entitlements
+  /api/me/transactions:
+    get:
+      summary: Return a persisted billing history
+  /api/courses:
+    get:
+      summary: Return persisted course catalog data
+  /api/courses/{courseSlug}:
+    get:
+      summary: Return persisted course detail and progress context
+  /api/learning/lessons/{lessonId}/complete:
+    post:
+      summary: Persist lesson completion and recalculate unlock state
+  /api/me/certificates:
+    get:
+      summary: Return persisted certificate records

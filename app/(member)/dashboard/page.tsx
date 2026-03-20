@@ -1,0 +1,105 @@
+import { auth } from "@/auth";
+import { BillingSummary } from "@/components/member/dashboard/billing-summary";
+import { LearningSummary } from "@/components/member/dashboard/learning-summary";
+import { NotificationPanel } from "@/components/member/dashboard/notification-panel";
+import { WelcomePanel } from "@/components/member/dashboard/welcome-panel";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { getDashboardState } from "@/lib/auth/user-service";
+import { listTransactions } from "@/lib/billing/transaction-service";
+import { offers } from "@/lib/mock-data";
+
+export default async function DashboardPage() {
+  const session = await auth();
+  const userId = session?.user?.id;
+  const [dashboard, transactions] = userId
+    ? await Promise.all([getDashboardState(userId), listTransactions(userId)])
+    : [null, []];
+
+  return (
+    <>
+      <Card variant="highlighted">
+        <div className="section-stack">
+          <Badge variant="premium">Dashboard membre</Badge>
+          <h1>Votre tableau de bord premium</h1>
+          <p className="muted">
+            {dashboard?.name
+              ? `Bienvenue ${dashboard.name}. Retrouvez votre progression, votre profil et vos prochains contenus.`
+              : "Toutes vos informations essentielles sont regroupees ici avec une lecture plus nette et plus motivante."}
+          </p>
+        </div>
+      </Card>
+
+      <div className="member-summary-grid">
+        <Card>
+          <span className="muted">Cours suivis</span>
+          <strong className="metric-value">{dashboard?.activeCourses.length ?? 0}</strong>
+        </Card>
+        <Card>
+          <span className="muted">Progression</span>
+          <strong className="metric-value">{dashboard?.progressPercent ?? 0}%</strong>
+        </Card>
+        <Card>
+          <span className="muted">Lecons completees</span>
+          <strong className="metric-value">{dashboard?.completedLessons ?? 0}</strong>
+        </Card>
+      </div>
+
+      <WelcomePanel />
+      <LearningSummary progressPercent={dashboard?.progressPercent ?? 0} />
+
+      <div className="two-column">
+        <Card variant="glass">
+          <h2>Formations en cours</h2>
+          <div className="feed-list">
+            {(dashboard?.activeCourses ?? []).map((course) => (
+              <div key={course.id}>
+                <strong>{course.title}</strong>
+                <p className="muted">
+                  {course.progressPercent}% de progression · Derniere lecon: {course.lessonTitle}
+                </p>
+                <div className="progress-track">
+                  <span style={{ width: `${course.progressPercent}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <Button href="/mes-cours" variant="outline">
+            Voir tous les cours
+          </Button>
+        </Card>
+
+        <Card>
+          <h2>Notifications recentes</h2>
+          <div className="feed-list">
+            {(dashboard?.notifications ?? []).map((item) => (
+              <div key={item.id} className="muted">
+                {item.type} - {item.status}
+              </div>
+            ))}
+          </div>
+          <Button href="/communaute" variant="ghost">
+            Aller a la communaute
+          </Button>
+        </Card>
+      </div>
+
+      <NotificationPanel />
+
+      <Card variant="glass">
+        <Badge variant="premium">Upsell</Badge>
+        <h2>Passer au premium</h2>
+        <p className="muted">
+          Debloquez les parcours premium, les ateliers inclus et un niveau de service superieur.
+        </p>
+        <strong>{offers[1].name}</strong>
+        <Button href="/offres-membre" variant="accent">
+          Explorer l&apos;offre
+        </Button>
+      </Card>
+
+      <BillingSummary latestTransaction={transactions[0] ?? null} />
+    </>
+  );
+}

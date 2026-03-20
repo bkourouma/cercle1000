@@ -1,0 +1,3 @@
+-- Initial migration placeholder for Cercle1000 MVP.
+-- Generate the concrete SQL with `npx prisma migrate dev` once the local
+-- PostgreSQL database is configured.

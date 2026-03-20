@@ -1,1 +1,111 @@
-"# cercle1000" 
+# Cercle1000
+
+Plateforme web du programme Le Cercle des 1000, en cours de durcissement vers
+un noyau de production: persistance reelle, authentification durable, back-office,
+paiements, progression d'apprentissage et verification automatisee.
+
+## Stack
+
+- Next.js App Router
+- TypeScript
+- Prisma + PostgreSQL
+- Auth.js Credentials
+- Vitest
+- Playwright
+
+## Demarrage local
+
+1. Copier `D:\APP\Cercle1000\.env.example` vers `.env.local`.
+2. Renseigner au minimum `DATABASE_URL`, `AUTH_SECRET` et `APP_BASE_URL`.
+3. Installer les dependances:
+
+```bash
+npm install
+```
+
+4. Generer Prisma et appliquer les migrations:
+
+```bash
+npm run prisma:generate
+npm run prisma:migrate
+npm run prisma:seed
+```
+
+5. Lancer l'application:
+
+```bash
+npm run dev
+```
+
+## Comptes de seed
+
+- Admin: `admin@cercle1000.local` / `Admin123!`
+- Membre: `member@cercle1000.local` / `Member123!`
+
+## Scripts utiles
+
+- `npm run dev`
+- `npm run build`
+- `npm run lint`
+- `npm run prisma:generate`
+- `npm run prisma:migrate`
+- `npm run prisma:seed`
+- `npm run test:unit`
+- `npm run test:integration`
+- `npm run test:contract`
+- `npm run test:e2e`
+- `npm run test:ci`
+
+## Verification automatisee
+
+Pipeline minimum avant livraison:
+
+```bash
+npm run lint
+npx tsc --noEmit
+npm run test:integration
+npm run test:contract
+npm run build
+```
+
+Smoke browser du noyau de production:
+
+```bash
+npx playwright test tests/e2e/production-core-smoke.spec.ts
+```
+
+Les fixtures partagees pour les tests sur base reelle sont disponibles dans
+`D:\APP\Cercle1000\tests\integration\fixtures\database.ts` et
+`D:\APP\Cercle1000\tests\integration\fixtures\auth.ts`.
+
+Validation locale confirmee le 20 mars 2026:
+
+- `npm run lint`
+- `npx tsc --noEmit`
+- `npm run test:integration`
+- `npm run test:contract`
+- `npm run test:ci`
+- `npm run build`
+- `npm run prisma:seed`
+- `npx playwright test tests/e2e/production-core-smoke.spec.ts`
+
+## Flux auth locaux
+
+- L'inscription cree un compte `pending_verification` et genere un lien de verification.
+- En local, les liens de verification et de reinitialisation sont exposes via les reponses API et stockes comme notifications.
+- La connexion effective de l'interface passe par Auth.js et les sessions JWT.
+
+## Documentation produit
+
+- [MVP Spec](D:\APP\Cercle1000\specs\001-cercle-platform-mvp\spec.md)
+- [MVP Plan](D:\APP\Cercle1000\specs\001-cercle-platform-mvp\plan.md)
+- [Production Core Spec](D:\APP\Cercle1000\specs\002-production-platform-core\spec.md)
+- [Production Core Plan](D:\APP\Cercle1000\specs\002-production-platform-core\plan.md)
+- [Production Core Tasks](D:\APP\Cercle1000\specs\002-production-platform-core\tasks.md)
+
+## Validation rapide
+
+- Verifier l'inscription, la verification email et la reconnexion
+- Verifier la mise a jour du profil via `D:\APP\Cercle1000\app\api\me\profile\route.ts`
+- Verifier les seeds Prisma et les protections de routes membre/admin
+- Executer la pipeline automatisee puis le smoke e2e si la base locale est disponible

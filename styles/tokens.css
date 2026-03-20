@@ -1,0 +1,46 @@
+:root {
+  color-scheme: dark;
+  --color-primary: #1a6b5a;
+  --color-primary-light: #2a8a73;
+  --color-accent: #c8873a;
+  --color-accent-light: #e8a855;
+  --color-bg-dark: #0d1f1b;
+  --color-bg-card: #1e3a34;
+  --color-text-main: #f5f0e8;
+  --color-text-muted: #a8b5b0;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-success: #4caf7d;
+  --color-warning: #f5a623;
+  --color-error: #e05252;
+  --font-heading: var(--font-playfair), "Playfair Display", serif;
+  --font-body: var(--font-inter), "Inter", sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 3rem;
+  --text-7xl: 4.5rem;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 32px;
+  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.3);
+  --shadow-glow: 0 0 24px rgba(26, 107, 90, 0.4);
+  --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --max-content-width: 72rem;
+  --shell-sidebar-width: 18rem;
+}
+
+html.light {
+  color-scheme: light;
+  --color-bg-dark: #f7f4ee;
+  --color-bg-card: #ffffff;
+  --color-text-main: #13211e;
+  --color-text-muted: #5d7069;
+  --color-border: rgba(19, 33, 30, 0.08);
+  --shadow-card: 0 16px 42px rgba(13, 31, 27, 0.08);
+}
