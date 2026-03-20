@@ -1,30 +1,25 @@
-import { listEvents } from "@/lib/events/registration-service";
+import { EventCatalog } from "@/components/member/events";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { requireSession } from "@/lib/auth/server-auth";
+import { listEvents } from "@/lib/events/registration-service";
 
 export default async function MemberEventsPage() {
-  const events = await listEvents();
+  const session = await requireSession("member_free");
+  const events = await listEvents(session.user!.id);
 
   return (
-    <>
+    <div className="content-stack">
       <Card variant="glass">
         <Badge variant="warning">Evenements membre</Badge>
         <h1>Vos prochains rendez-vous</h1>
-        <p className="muted">Ateliers, masterclass et replays restent visibles dans le même shell membre.</p>
+        <p className="muted">
+          Explorez les ateliers, masterclass et replays disponibles selon votre niveau
+          d&apos;acces, puis suivez votre statut d&apos;inscription sans quitter l&apos;espace membre.
+        </p>
       </Card>
-      <div className="events-grid">
-        {events.map((event) => (
-          <Card key={event.id} variant="glass">
-            <Badge variant="premium">{event.eventType}</Badge>
-            <h2>{event.title}</h2>
-            <p className="muted">Places restantes: {event.remainingSeats}</p>
-            <Button href="/evenements" variant="accent">
-              Voir le detail
-            </Button>
-          </Card>
-        ))}
-      </div>
-    </>
+
+      <EventCatalog items={events} />
+    </div>
   );
 }

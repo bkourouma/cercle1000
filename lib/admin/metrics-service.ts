@@ -17,7 +17,10 @@ export async function getAdminMetrics() {
     communityModerations,
     communityHiddenPosts,
     communityHiddenReplies,
-    communityContributors
+    communityContributors,
+    confirmedEventRegistrations,
+    waitlistedEventRegistrations,
+    publishedReplays
   ] =
     await Promise.all([
       db.user.count(),
@@ -64,6 +67,25 @@ export async function getAdminMetrics() {
         where: {
           OR: [{ communityPosts: { some: {} } }, { communityReplies: { some: {} } }]
         }
+      }),
+      db.eventRegistration.count({
+        where: {
+          status: {
+            in: ["confirmed", "attended", "missed"]
+          }
+        }
+      }),
+      db.eventRegistration.count({
+        where: {
+          status: "waitlisted"
+        }
+      }),
+      db.event.count({
+        where: {
+          replayPublishedAt: {
+            not: null
+          }
+        }
       })
     ]);
 
@@ -82,6 +104,9 @@ export async function getAdminMetrics() {
     communityReplies,
     communityModerations,
     communityHiddenItems: communityHiddenPosts + communityHiddenReplies,
-    communityContributors
+    communityContributors,
+    confirmedEventRegistrations,
+    waitlistedEventRegistrations,
+    publishedReplays
   };
 }

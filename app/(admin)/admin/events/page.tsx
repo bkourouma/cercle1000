@@ -1,12 +1,12 @@
 import { revalidatePath } from "next/cache";
 
-import { listAdminEvents, upsertAdminEvent } from "@/lib/events/event-admin-service";
-import { requireSession } from "@/lib/auth/server-auth";
-import { eventAdminSchema } from "@/lib/validation/admin";
+import { EventOperationsForm } from "@/components/admin/events";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { requireSession } from "@/lib/auth/server-auth";
+import { listAdminEvents, upsertAdminEvent } from "@/lib/events/event-admin-service";
+import { eventAdminSchema } from "@/lib/validation/events";
 
 export default async function AdminEventsPage() {
   await requireSession("admin");
@@ -20,46 +20,37 @@ export default async function AdminEventsPage() {
     await upsertAdminEvent(payload, session.user!.id);
     revalidatePath("/admin/events");
     revalidatePath("/admin");
+    revalidatePath("/admin/analytics");
+    revalidatePath("/evenements-membre");
   }
 
   return (
     <div className="content-stack">
-      <Card variant="glass">
+      <Card variant="highlighted">
         <Badge variant="warning">Evenements</Badge>
-        <h1>Evenements et ateliers</h1>
-        <form action={saveEventAction} className="form-stack">
-          <Input label="Titre" name="title" />
-          <Input label="Slug" name="slug" />
-          <Input label="Type d'evenement" name="eventType" />
-          <Input label="Politique d'acces" name="accessPolicy" />
-          <Input label="Debut ISO" name="startsAt" defaultValue="2026-04-01T18:00:00.000Z" />
-          <Input label="Fin ISO" name="endsAt" defaultValue="2026-04-01T20:00:00.000Z" />
-          <Input label="Capacite" name="capacity" type="text" defaultValue="100" />
-          <Input label="Type de lieu" name="locationType" defaultValue="online" />
-          <Input label="Lieu / lien" name="locationValue" defaultValue="Zoom" />
-          <Input
-            label="Statut"
-            name="status"
-            options={[
-              { label: "Draft", value: "draft" },
-              { label: "Published", value: "published" },
-              { label: "Archived", value: "archived" }
-            ]}
-            type="select"
-            defaultValue="draft"
-          />
-          <Button type="submit">Enregistrer l'evenement</Button>
-        </form>
+        <h1>Evenements et operations roster</h1>
+        <p className="muted">
+          Creez vos prochains rendez-vous, puis ouvrez chaque fiche pour gerer le roster,
+          l&apos;attendance et la disponibilite du replay.
+        </p>
       </Card>
 
-      {events.map((event) => (
-        <Card key={event.id}>
-          <strong>{event.title}</strong>
-          <p className="muted">
-            {event.eventType} · {event.status} · {event.startsAt.toISOString()}
-          </p>
-        </Card>
-      ))}
+      <EventOperationsForm action={saveEventAction} title="Creer ou mettre a jour un evenement" />
+
+      <div className="feed-list">
+        {events.map((event) => (
+          <Card key={event.id}>
+            <strong>{event.title}</strong>
+            <p className="muted">
+              {event.status} - {event.startsAt.toLocaleString("fr-FR")} - confirmes:{" "}
+              {event.confirmedRegistrations} - attente: {event.waitlistedRegistrations}
+            </p>
+            <Button href={`/admin/events/${event.slug}`} variant="outline">
+              Ouvrir l&apos;operationnel
+            </Button>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }

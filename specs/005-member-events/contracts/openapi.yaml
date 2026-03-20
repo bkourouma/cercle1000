@@ -1,0 +1,106 @@
+openapi: 3.1.0
+info:
+  title: Cercle1000 Member Events API
+  version: 0.1.0
+  description: Contracts for member event discovery, registration, waitlist, and admin event operations.
+servers:
+  - url: http://localhost:3000
+paths:
+  /api/events:
+    get:
+      summary: List member-visible events
+      tags: [Member Events]
+      responses:
+        "200":
+          description: Event catalog
+  /api/events/{eventId}:
+    get:
+      summary: Get event detail with agenda, speakers, registration state, and replay visibility
+      tags: [Member Events]
+      parameters:
+        - in: path
+          name: eventId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Event detail
+        "404":
+          description: Event not found
+  /api/events/{eventId}/registrations:
+    post:
+      summary: Register the signed-in member for an event or add them to the waitlist
+      tags: [Member Events]
+      parameters:
+        - in: path
+          name: eventId
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Registration created or updated
+        "403":
+          description: Member is not eligible for the event
+        "404":
+          description: Event not found
+        "409":
+          description: Registration is no longer available in the requested state
+  /api/me/events:
+    get:
+      summary: List the signed-in member's event registrations, waitlist states, attendance, and replay availability
+      tags: [Member Events]
+      responses:
+        "200":
+          description: Member event status list
+  /api/admin/events:
+    get:
+      summary: List admin-managed events with roster counts and operational state
+      tags: [Admin Events]
+      responses:
+        "200":
+          description: Admin event list
+    post:
+      summary: Create or update an event including agenda, speakers, capacity, and replay metadata
+      tags: [Admin Events]
+      responses:
+        "200":
+          description: Event saved
+        "400":
+          description: Invalid event payload
+  /api/admin/events/{eventId}:
+    patch:
+      summary: Update operational event fields such as capacity, registration windows, completion status, or replay publication
+      tags: [Admin Events]
+      parameters:
+        - in: path
+          name: eventId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Event operations updated
+        "404":
+          description: Event not found
+  /api/admin/events/{eventId}/registrations/{registrationId}:
+    patch:
+      summary: Update registration, waitlist, or attendance state for one member
+      tags: [Admin Events]
+      parameters:
+        - in: path
+          name: eventId
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: registrationId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Registration updated
+        "404":
+          description: Event or registration not found

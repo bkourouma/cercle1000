@@ -262,6 +262,95 @@ async function upsertReferralProfile(input: { referralCode: string; userId: stri
   });
 }
 
+async function syncEventAgendaItems(
+  eventId: string,
+  items: Array<{
+    description?: string | null;
+    title: string;
+  }>
+) {
+  await prisma.eventAgendaItem.deleteMany({
+    where: { eventId }
+  });
+
+  return Promise.all(
+    items.map((item, index) =>
+      prisma.eventAgendaItem.create({
+        data: {
+          description: item.description ?? null,
+          eventId,
+          sortOrder: index + 1,
+          title: item.title
+        }
+      })
+    )
+  );
+}
+
+async function syncEventSpeakers(
+  eventId: string,
+  speakers: Array<{
+    bioSummary?: string | null;
+    displayName: string;
+    roleLabel: string;
+  }>
+) {
+  await prisma.eventSpeaker.deleteMany({
+    where: { eventId }
+  });
+
+  return Promise.all(
+    speakers.map((speaker, index) =>
+      prisma.eventSpeaker.create({
+        data: {
+          bioSummary: speaker.bioSummary ?? null,
+          displayName: speaker.displayName,
+          eventId,
+          roleLabel: speaker.roleLabel,
+          sortOrder: index + 1
+        }
+      })
+    )
+  );
+}
+
+async function upsertEventRosterAction(input: {
+  actionType: string;
+  actorUserId: string;
+  eventId: string;
+  reason: string;
+  registrationId?: string;
+}) {
+  const existing = await prisma.eventRosterAction.findFirst({
+    where: {
+      actionType: input.actionType,
+      actorUserId: input.actorUserId,
+      eventId: input.eventId,
+      reason: input.reason,
+      registrationId: input.registrationId ?? null
+    }
+  });
+
+  if (existing) {
+    return prisma.eventRosterAction.update({
+      where: { id: existing.id },
+      data: {
+        reason: input.reason
+      }
+    });
+  }
+
+  return prisma.eventRosterAction.create({
+    data: {
+      actionType: input.actionType,
+      actorUserId: input.actorUserId,
+      eventId: input.eventId,
+      reason: input.reason,
+      registrationId: input.registrationId
+    }
+  });
+}
+
 async function main() {
   const admin = await upsertUser({
     email: "admin@cercle1000.local",
@@ -831,9 +920,15 @@ async function main() {
     update: {
       accessPolicy: "premium",
       capacity: 100,
+      description: "Session premium avec demonstration, questions et replay reserve aux membres eligibles.",
       eventType: "masterclass",
+      registrationClosesAt: new Date("2026-04-15T16:00:00.000Z"),
+      registrationOpensAt: new Date("2026-04-01T08:00:00.000Z"),
       locationType: "online",
       locationValue: "Zoom",
+      replayPublishedAt: new Date("2026-04-16T09:00:00.000Z"),
+      replayUrl: "/replays/masterclass-productivite-ia",
+      summary: "Masterclass premium pour structurer un systeme de productivite IA applicable des le lendemain.",
       startsAt: new Date("2026-04-15T18:00:00.000Z"),
       status: "published",
       title: "Masterclass Productivite IA"
@@ -841,15 +936,97 @@ async function main() {
     create: {
       accessPolicy: "premium",
       capacity: 100,
+      description: "Session premium avec demonstration, questions et replay reserve aux membres eligibles.",
       eventType: "masterclass",
+      registrationClosesAt: new Date("2026-04-15T16:00:00.000Z"),
+      registrationOpensAt: new Date("2026-04-01T08:00:00.000Z"),
       locationType: "online",
       locationValue: "Zoom",
+      replayPublishedAt: new Date("2026-04-16T09:00:00.000Z"),
+      replayUrl: "/replays/masterclass-productivite-ia",
       slug: "masterclass-productivite-ia",
       startsAt: new Date("2026-04-15T18:00:00.000Z"),
       status: "published",
+      summary: "Masterclass premium pour structurer un systeme de productivite IA applicable des le lendemain.",
       title: "Masterclass Productivite IA"
     }
   });
+
+  const memberEvent = await prisma.event.upsert({
+    where: { slug: "atelier-cadrage-pilote-ia" },
+    update: {
+      accessPolicy: "member",
+      capacity: 1,
+      description: "Atelier pratique pour cadrer un premier pilote IA avec objectifs, risques et mesures d'adoption.",
+      eventType: "atelier",
+      registrationClosesAt: new Date("2026-05-10T15:00:00.000Z"),
+      registrationOpensAt: new Date("2026-04-28T08:00:00.000Z"),
+      locationType: "online",
+      locationValue: "Zoom Atelier Cercle1000",
+      summary: "Atelier membre a capacite limitee avec liste d'attente et support de replay.",
+      startsAt: new Date("2026-05-12T18:30:00.000Z"),
+      status: "published",
+      title: "Atelier Cadrage Pilote IA"
+    },
+    create: {
+      accessPolicy: "member",
+      capacity: 1,
+      description: "Atelier pratique pour cadrer un premier pilote IA avec objectifs, risques et mesures d'adoption.",
+      eventType: "atelier",
+      registrationClosesAt: new Date("2026-05-10T15:00:00.000Z"),
+      registrationOpensAt: new Date("2026-04-28T08:00:00.000Z"),
+      locationType: "online",
+      locationValue: "Zoom Atelier Cercle1000",
+      slug: "atelier-cadrage-pilote-ia",
+      startsAt: new Date("2026-05-12T18:30:00.000Z"),
+      status: "published",
+      summary: "Atelier membre a capacite limitee avec liste d'attente et support de replay.",
+      title: "Atelier Cadrage Pilote IA"
+    }
+  });
+
+  await syncEventAgendaItems(premiumEvent.id, [
+    {
+      description: "Vision cible, cas d'usage prioritaires et angle business de la session.",
+      title: "Ouverture et cadrage"
+    },
+    {
+      description: "Demonstration structuree avec canevas reutilisable et questions live.",
+      title: "Demonstration et debrief"
+    }
+  ]);
+
+  await syncEventSpeakers(premiumEvent.id, [
+    {
+      bioSummary: "Anime les masterclass premium sur les usages IA a impact business.",
+      displayName: "Aminata Konate",
+      roleLabel: "Host"
+    },
+    {
+      bioSummary: "Partage des retours terrain sur la transformation des routines d'equipe.",
+      displayName: "Mariam Doumbia",
+      roleLabel: "Experte invitee"
+    }
+  ]);
+
+  await syncEventAgendaItems(memberEvent.id, [
+    {
+      description: "Clarifier l'objectif business et les contraintes du pilote.",
+      title: "Objectifs et hypotheses"
+    },
+    {
+      description: "Prioriser les indicateurs et repartir les roles de mise en oeuvre.",
+      title: "Plan d'action concret"
+    }
+  ]);
+
+  await syncEventSpeakers(memberEvent.id, [
+    {
+      bioSummary: "Accompagne les membres sur le cadrage des premiers pilotes.",
+      displayName: "Awa Traore",
+      roleLabel: "Facilitatrice"
+    }
+  ]);
 
   await prisma.entitlement.upsert({
     where: {
@@ -1072,15 +1249,90 @@ async function main() {
       }
     },
     update: {
+      confirmedAt: SEED_NOW,
       sourceType: "payment",
-      status: "confirmed"
+      status: "confirmed",
+      statusUpdatedAt: SEED_NOW,
+      waitlistPosition: null
     },
     create: {
+      confirmedAt: SEED_NOW,
       eventId: premiumEvent.id,
       sourceType: "payment",
       status: "confirmed",
+      statusUpdatedAt: SEED_NOW,
       userId: premiumMember.id
     }
+  });
+
+  const memberWorkshopRegistration = await prisma.eventRegistration.upsert({
+    where: {
+      eventId_userId: {
+        eventId: memberEvent.id,
+        userId: member.id
+      }
+    },
+    update: {
+      confirmedAt: SEED_NOW,
+      sourceType: "member_registration",
+      status: "confirmed",
+      statusUpdatedAt: SEED_NOW,
+      waitlistPosition: null
+    },
+    create: {
+      confirmedAt: SEED_NOW,
+      eventId: memberEvent.id,
+      sourceType: "member_registration",
+      status: "confirmed",
+      statusUpdatedAt: SEED_NOW,
+      userId: member.id
+    }
+  });
+
+  const inviteeWorkshopRegistration = await prisma.eventRegistration.upsert({
+    where: {
+      eventId_userId: {
+        eventId: memberEvent.id,
+        userId: invitee.id
+      }
+    },
+    update: {
+      sourceType: "member_registration",
+      status: "waitlisted",
+      statusUpdatedAt: SEED_NOW,
+      waitlistPosition: 1
+    },
+    create: {
+      eventId: memberEvent.id,
+      sourceType: "member_registration",
+      status: "waitlisted",
+      statusUpdatedAt: SEED_NOW,
+      userId: invitee.id,
+      waitlistPosition: 1
+    }
+  });
+
+  await upsertEventRosterAction({
+    actionType: "event_saved",
+    actorUserId: admin.id,
+    eventId: memberEvent.id,
+    reason: "Seed admin setup for event operations."
+  });
+
+  await upsertEventRosterAction({
+    actionType: "registration_confirmed",
+    actorUserId: admin.id,
+    eventId: memberEvent.id,
+    reason: "Seed confirmed registration for member workshop.",
+    registrationId: memberWorkshopRegistration.id
+  });
+
+  await upsertEventRosterAction({
+    actionType: "registration_waitlisted",
+    actorUserId: admin.id,
+    eventId: memberEvent.id,
+    reason: "Seed waitlist example for full workshop capacity.",
+    registrationId: inviteeWorkshopRegistration.id
   });
 
   await prisma.lessonProgress.upsert({
@@ -1251,6 +1503,50 @@ async function main() {
     referenceType: "community_reply",
     status: "sent",
     type: "admin_community_moderation",
+    userId: admin.id
+  });
+
+  await upsertNotification({
+    actionUrl: "/evenements-membre",
+    channel: "in_app",
+    payloadSummary: `Votre inscription a "${memberEvent.title}" est Confirme.`,
+    referenceId: memberEvent.id,
+    referenceType: "event",
+    status: "sent",
+    type: "event_confirmed",
+    userId: member.id
+  });
+
+  await upsertNotification({
+    actionUrl: "/evenements-membre",
+    channel: "in_app",
+    payloadSummary: `Votre inscription a "${memberEvent.title}" est Liste d'attente.`,
+    referenceId: memberEvent.id,
+    referenceType: "event",
+    status: "sent",
+    type: "event_waitlisted",
+    userId: invitee.id
+  });
+
+  await upsertNotification({
+    actionUrl: "/evenements-membre",
+    channel: "in_app",
+    payloadSummary: `Le replay de "${premiumEvent.title}" est maintenant disponible.`,
+    referenceId: premiumEvent.id,
+    referenceType: "event",
+    status: "sent",
+    type: "event_replay_available",
+    userId: premiumMember.id
+  });
+
+  await upsertNotification({
+    actionUrl: "/admin/events",
+    channel: "in_app",
+    payloadSummary: `Operation evenement event_saved: ${memberEvent.title}. Seed admin setup for event operations.`,
+    referenceId: memberEvent.id,
+    referenceType: "event",
+    status: "sent",
+    type: "admin_event_operation",
     userId: admin.id
   });
 

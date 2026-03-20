@@ -9,20 +9,22 @@ import { Card } from "@/components/ui/card";
 import { getDashboardState } from "@/lib/auth/user-service";
 import { listTransactions } from "@/lib/billing/transaction-service";
 import { getCommunityHighlights } from "@/lib/community/feed-service";
+import { getMemberRegistrations } from "@/lib/events/registration-service";
 import { offers } from "@/lib/mock-data";
 import { getMemberReferralDashboard } from "@/lib/referrals/dashboard-service";
 
 export default async function DashboardPage() {
   const session = await auth();
   const userId = session?.user?.id;
-  const [dashboard, transactions, referrals, communityHighlights] = userId
+  const [dashboard, transactions, referrals, communityHighlights, eventRegistrations] = userId
     ? await Promise.all([
         getDashboardState(userId),
         listTransactions(userId),
         getMemberReferralDashboard(userId),
-        getCommunityHighlights(3)
+        getCommunityHighlights(3),
+        getMemberRegistrations(userId)
       ])
-    : [null, [], null, []];
+    : [null, [], null, [], []];
 
   return (
     <>
@@ -99,6 +101,27 @@ export default async function DashboardPage() {
           </Button>
         </Card>
       </div>
+
+      <Card variant="glass">
+        <h2>Vos prochains evenements</h2>
+        <div className="feed-list">
+          {eventRegistrations.length ? (
+            eventRegistrations.slice(0, 3).map((item) => (
+              <div key={`${item.eventId}-${item.status}`}>
+                <strong>{item.eventTitle}</strong>
+                <p className="muted">
+                  {new Date(item.startsAt).toLocaleString("fr-FR")} - statut: {item.status}
+                </p>
+              </div>
+            ))
+          ) : (
+            <p className="muted">Aucun evenement suivi pour le moment.</p>
+          )}
+        </div>
+        <Button href="/evenements-membre" variant="outline">
+          Ouvrir les evenements
+        </Button>
+      </Card>
 
       <NotificationPanel items={dashboard?.notifications ?? []} />
 

@@ -2,7 +2,8 @@
 
 Plateforme web du programme Le Cercle des 1000, en cours de durcissement vers
 un noyau de production: persistance reelle, authentification durable, back-office,
-paiements, progression d'apprentissage, communaute membre et verification automatisee.
+paiements, progression d'apprentissage, communaute membre, operations evenementielles
+et verification automatisee.
 
 ## Stack
 
@@ -105,6 +106,17 @@ Validation locale confirmee le 20 mars 2026:
 - Les operations de moderation et les metriques communautaires sont centralisees dans
   `D:\APP\Cercle1000\app\(admin)\admin\community\page.tsx`.
 
+## Flux evenements locaux
+
+- Le catalogue membre et le detail d'un evenement sont disponibles dans
+  `D:\APP\Cercle1000\app\(member)\evenements-membre\page.tsx` et
+  `D:\APP\Cercle1000\app\(member)\evenements-membre\[eventSlug]\page.tsx`.
+- Les operations admin sur capacite, roster, attendance et replay sont centralisees dans
+  `D:\APP\Cercle1000\app\(admin)\admin\events\page.tsx` et
+  `D:\APP\Cercle1000\app\(admin)\admin\events\[eventSlug]\page.tsx`.
+- Les notifications de confirmation, waitlist, promotion et replay sont visibles dans
+  `D:\APP\Cercle1000\app\(member)\notifications\page.tsx`.
+
 ## Documentation produit
 
 - [MVP Spec](D:\APP\Cercle1000\specs\001-cercle-platform-mvp\spec.md)
@@ -115,6 +127,9 @@ Validation locale confirmee le 20 mars 2026:
 - [Member Community Spec](D:\APP\Cercle1000\specs\004-member-community\spec.md)
 - [Member Community Plan](D:\APP\Cercle1000\specs\004-member-community\plan.md)
 - [Member Community Tasks](D:\APP\Cercle1000\specs\004-member-community\tasks.md)
+- [Member Events Spec](D:\APP\Cercle1000\specs\005-member-events\spec.md)
+- [Member Events Plan](D:\APP\Cercle1000\specs\005-member-events\plan.md)
+- [Member Events Tasks](D:\APP\Cercle1000\specs\005-member-events\tasks.md)
 
 ## Validation rapide
 
@@ -124,5 +139,7 @@ Validation locale confirmee le 20 mars 2026:
   et `D:\APP\Cercle1000\app\(admin)\admin\referrals\page.tsx`
 - Verifier le parcours communaute via `D:\APP\Cercle1000\app\(member)\communaute\page.tsx`
   et `D:\APP\Cercle1000\app\(admin)\admin\community\page.tsx`
+- Verifier le parcours evenements via `D:\APP\Cercle1000\app\(member)\evenements-membre\page.tsx`
+  et `D:\APP\Cercle1000\app\(admin)\admin\events\page.tsx`
 - Verifier les seeds Prisma et les protections de routes membre/admin
 - Executer la pipeline automatisee puis le smoke e2e si la base locale est disponible

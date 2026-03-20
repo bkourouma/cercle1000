@@ -48,6 +48,7 @@ enum EventRegistrationStatus {
   waitlisted
   cancelled
   attended
+  missed
 }
 
 enum ReferralEligibilityStatus {
@@ -115,6 +116,7 @@ model User {
   payments                   PaymentTransaction[]
   couponRedemptions          CouponRedemption[]
   eventRegistrations         EventRegistration[]
+  eventRosterActions         EventRosterAction[]         @relation("EventRosterActor")
   lessonProgress             LessonProgress[]
   notifications              Notification[]
   certificates               Certificate[]
@@ -322,32 +324,94 @@ model FavoriteResource {
 }
 
 model Event {
-  id               String              @id @default(cuid())
-  title            String
-  slug             String              @unique
-  eventType        String
-  status           ContentStatus       @default(draft)
-  accessPolicy     String
-  startsAt         DateTime
-  endsAt           DateTime?
-  capacity         Int
-  locationType     String
-  locationValue    String
-  replayResourceId String?
-  registrations    EventRegistration[]
+  id                   String              @id @default(cuid())
+  title                String
+  slug                 String              @unique
+  summary              String              @default("")
+  description          String              @default("")
+  eventType            String
+  status               ContentStatus       @default(draft)
+  accessPolicy         String
+  startsAt             DateTime
+  endsAt               DateTime?
+  registrationOpensAt  DateTime?
+  registrationClosesAt DateTime?
+  capacity             Int
+  locationType         String
+  locationValue        String
+  replayResourceId     String?
+  replayUrl            String?
+  replayPublishedAt    DateTime?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @default(now()) @updatedAt
+  agendaItems          EventAgendaItem[]
+  speakers             EventSpeaker[]
+  registrations        EventRegistration[]
+  rosterActions        EventRosterAction[]
 }
 
 model EventRegistration {
-  id         String                  @id @default(cuid())
-  eventId    String
-  userId     String
-  status     EventRegistrationStatus @default(pending)
-  sourceType String
-  createdAt  DateTime                @default(now())
-  event      Event                   @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  user       User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               String                  @id @default(cuid())
+  eventId          String
+  userId           String
+  status           EventRegistrationStatus @default(pending)
+  waitlistPosition Int?
+  confirmedAt      DateTime?
+  cancelledAt      DateTime?
+  statusUpdatedAt  DateTime                @default(now())
+  sourceType       String
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @default(now()) @updatedAt
+  event            Event                   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user             User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rosterActions    EventRosterAction[]
 
   @@unique([eventId, userId])
+}
+
+model EventAgendaItem {
+  id          String    @id @default(cuid())
+  eventId     String
+  title       String
+  description String?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  sortOrder   Int
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, sortOrder])
+}
+
+model EventSpeaker {
+  id             String   @id @default(cuid())
+  eventId        String
+  displayName    String
+  roleLabel      String
+  bioSummary     String?
+  avatarAssetUrl String?
+  sortOrder      Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  event          Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, sortOrder])
+}
+
+model EventRosterAction {
+  id             String             @id @default(cuid())
+  eventId        String
+  registrationId String?
+  actorUserId    String
+  actionType     String
+  reason         String
+  createdAt      DateTime           @default(now())
+  event          Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  registration   EventRegistration? @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  actorUser      User               @relation("EventRosterActor", fields: [actorUserId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, createdAt])
 }
 
 model PaymentTransaction {

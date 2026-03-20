@@ -1,4 +1,6 @@
 import { z } from "zod";
+export { eventAdminSchema } from "@/lib/validation/events";
+export type { EventAdminInput } from "@/lib/validation/events";
 
 export const siteContentAdminSchema = z.object({
   audienceScope: z.string().min(1),
@@ -44,21 +46,7 @@ export const offerAdminSchema = z.object({
   status: z.enum(["draft", "published", "archived"])
 });
 
-export const eventAdminSchema = z.object({
-  accessPolicy: z.string().min(1),
-  capacity: z.coerce.number().int().positive(),
-  endsAt: z.string().datetime().optional(),
-  eventType: z.string().min(1),
-  locationType: z.string().min(1),
-  locationValue: z.string().min(1),
-  slug: z.string().min(1),
-  startsAt: z.string().datetime(),
-  status: z.enum(["draft", "published", "archived"]),
-  title: z.string().min(1)
-});
-
 export type SiteContentAdminInput = z.infer<typeof siteContentAdminSchema>;
 export type CourseAdminInput = z.infer<typeof courseAdminSchema>;
 export type ResourceAdminInput = z.infer<typeof resourceAdminSchema>;
 export type OfferAdminInput = z.infer<typeof offerAdminSchema>;
-export type EventAdminInput = z.infer<typeof eventAdminSchema>;
