@@ -113,7 +113,7 @@ export async function sendPaymentStatusNotification(input: {
   currency: string;
   offerName: string;
   receiptUrl?: string | null;
-  status: "cancelled" | "confirmed" | "failed";
+  status: "cancelled" | "confirmed" | "failed" | "refunded";
   userId: string;
 }) {
   const receiptLabel = input.receiptUrl ? ` Recu: ${input.receiptUrl}` : "";
@@ -122,6 +122,21 @@ export async function sendPaymentStatusNotification(input: {
     channel: "email",
     payloadSummary: `Paiement ${input.status} pour ${input.offerName} (${input.amount} ${input.currency}).${receiptLabel}`,
     type: `payment_${input.status}`,
+    userId: input.userId
+  });
+}
+
+export async function sendReferralMilestoneNotification(input: {
+  milestone: "adjusted" | "qualified" | "revoked";
+  rewardLabel?: string;
+  userId: string;
+}) {
+  const suffix = input.rewardLabel ? ` ${input.rewardLabel}` : "";
+
+  return queueNotification({
+    channel: "email",
+    payloadSummary: `Mise a jour du parrainage: ${input.milestone}.${suffix}`,
+    type: `referral_${input.milestone}`,
     userId: input.userId
   });
 }

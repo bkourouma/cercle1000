@@ -17,6 +17,8 @@ paiements, progression d'apprentissage et verification automatisee.
 
 1. Copier `D:\APP\Cercle1000\.env.example` vers `.env.local`.
 2. Renseigner au minimum `DATABASE_URL`, `AUTH_SECRET` et `APP_BASE_URL`.
+   Pour le parrainage local, verifier aussi `REFERRAL_QUERY_PARAM`, `REFERRAL_SHARE_PATH`
+   et `REFERRAL_CODE_LENGTH`.
 3. Installer les dependances:
 
 ```bash
@@ -107,5 +109,7 @@ Validation locale confirmee le 20 mars 2026:
 
 - Verifier l'inscription, la verification email et la reconnexion
 - Verifier la mise a jour du profil via `D:\APP\Cercle1000\app\api\me\profile\route.ts`
+- Verifier le parcours de parrainage via `D:\APP\Cercle1000\app\(member)\referrals\page.tsx`
+  et `D:\APP\Cercle1000\app\(admin)\admin\referrals\page.tsx`
 - Verifier les seeds Prisma et les protections de routes membre/admin
 - Executer la pipeline automatisee puis le smoke e2e si la base locale est disponible

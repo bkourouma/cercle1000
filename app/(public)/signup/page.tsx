@@ -3,9 +3,18 @@ import { redirect } from "next/navigation";
 
 import { AuthForm } from "@/components/auth/auth-form";
 import { registerUser } from "@/lib/auth/user-service";
+import { resolveReferralCode } from "@/lib/referrals/referral-profile-service";
 import { registerSchema } from "@/lib/validation/auth";
 
-export default function SignUpPage() {
+type SignUpPageProps = {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function SignUpPage({ searchParams }: SignUpPageProps) {
+  const params = (await searchParams) ?? {};
+  const referralParam = typeof params.ref === "string" ? params.ref : undefined;
+  const resolvedReferral = referralParam ? await resolveReferralCode(referralParam) : null;
+
   async function signUpAction(formData: FormData) {
     "use server";
 
@@ -35,8 +44,21 @@ export default function SignUpPage() {
         { name: "profession", label: "Profession" },
         { name: "aiLevel", label: "Niveau en IA" },
         { name: "primaryGoal", label: "Objectif principal" },
-        { defaultValue: "fr", name: "preferredLanguage", label: "Langue preferee" }
+        { defaultValue: "fr", name: "preferredLanguage", label: "Langue preferee" },
+        {
+          defaultValue: resolvedReferral?.referralCode ?? referralParam ?? "",
+          name: "referralCode",
+          label: "Code de parrainage (optionnel)"
+        }
       ]}
+      notice={
+        resolvedReferral ? (
+          <p className="muted">
+            Vous etes invite(e) par {resolvedReferral.referrerDisplayName}. Le parrainage sera
+            qualifie au premier achat eligible confirme.
+          </p>
+        ) : undefined
+      }
       submitLabel="Creer mon compte"
       title="Creer mon compte"
     />

@@ -5,6 +5,7 @@ import { OfferGrid } from "@/components/commerce/offer-cards/offer-grid";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { requireSession } from "@/lib/auth/server-auth";
+import { getReferralForUser } from "@/lib/referrals/attribution-service";
 import { createCheckoutSession } from "@/lib/billing/checkout-service";
 import { listActiveEntitlements } from "@/lib/billing/entitlement-service";
 import { listOffers } from "@/lib/billing/offer-service";
@@ -15,9 +16,10 @@ type BillingPageProps = {
 
 export default async function BillingPage({ searchParams }: BillingPageProps) {
   const session = await requireSession("member_free");
-  const [items, entitlements] = await Promise.all([
+  const [items, entitlements, inboundReferral] = await Promise.all([
     listOffers(),
-    listActiveEntitlements(session.user!.id)
+    listActiveEntitlements(session.user!.id),
+    getReferralForUser(session.user!.id)
   ]);
   const params = (await searchParams) ?? {};
   const checkoutMessage =
@@ -45,6 +47,12 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
         <p className="muted">
           Choisissez une offre, creez une transaction persistante, puis confirmez-la dans le flux sandbox.
         </p>
+        {inboundReferral ? (
+          <p className="muted">
+            Votre compte a ete parraine. Le premier achat confirme qualifie votre parrainage et vos
+            avantages associes.
+          </p>
+        ) : null}
         {checkoutMessage ? <p>{checkoutMessage}</p> : null}
       </Card>
       <AccessGate entitlements={entitlements} />

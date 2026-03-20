@@ -9,13 +9,18 @@ import { Card } from "@/components/ui/card";
 import { getDashboardState } from "@/lib/auth/user-service";
 import { listTransactions } from "@/lib/billing/transaction-service";
 import { offers } from "@/lib/mock-data";
+import { getMemberReferralDashboard } from "@/lib/referrals/dashboard-service";
 
 export default async function DashboardPage() {
   const session = await auth();
   const userId = session?.user?.id;
-  const [dashboard, transactions] = userId
-    ? await Promise.all([getDashboardState(userId), listTransactions(userId)])
-    : [null, []];
+  const [dashboard, transactions, referrals] = userId
+    ? await Promise.all([
+        getDashboardState(userId),
+        listTransactions(userId),
+        getMemberReferralDashboard(userId)
+      ])
+    : [null, [], null];
 
   return (
     <>
@@ -99,7 +104,18 @@ export default async function DashboardPage() {
         </Button>
       </Card>
 
-      <BillingSummary latestTransaction={transactions[0] ?? null} />
+      <BillingSummary
+        latestTransaction={transactions[0] ?? null}
+        referralSummary={
+          referrals
+            ? {
+                qualifiedCount: referrals.summary.qualifiedCount,
+                referralCode: referrals.referralCode,
+                rewardedCount: referrals.summary.rewardedCount
+              }
+            : null
+        }
+      />
     </>
   );
 }

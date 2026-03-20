@@ -1,7 +1,18 @@
 export async function getAdminMetrics() {
   const { db } = await import("@/lib/db");
 
-  const [users, premiumMembers, revenues, averageProgress, courses, resources, offers, events] =
+  const [
+    users,
+    premiumMembers,
+    revenues,
+    averageProgress,
+    courses,
+    resources,
+    offers,
+    events,
+    qualifiedReferrals,
+    grantedReferralRewards
+  ] =
     await Promise.all([
       db.user.count(),
       db.user.count({
@@ -19,7 +30,17 @@ export async function getAdminMetrics() {
       db.course.count(),
       db.resource.count(),
       db.offer.count(),
-      db.event.count()
+      db.event.count(),
+      db.referralAttribution.count({
+        where: { status: "qualified" }
+      }),
+      db.referralRewardOutcome.count({
+        where: {
+          status: {
+            in: ["granted", "used"]
+          }
+        }
+      })
     ]);
 
   return {
@@ -30,6 +51,8 @@ export async function getAdminMetrics() {
     courses,
     resources,
     offers,
-    events
+    events,
+    qualifiedReferrals,
+    grantedReferralRewards
   };
 }

@@ -12,6 +12,7 @@ import { tokenRepository } from "@/lib/auth/token-repository";
 import { userRepository } from "@/lib/auth/user-repository";
 import { sendEmailVerification } from "@/lib/notifications/email-verification";
 import { sendPasswordResetNotification, sendWelcomeNotification } from "@/lib/notifications/service";
+import { attachReferralToNewUser } from "@/lib/referrals/attribution-service";
 import type {
   LoginInput,
   PasswordResetConfirmInput,
@@ -70,6 +71,13 @@ export async function registerUser(input: RegisterInput) {
     preferredLanguage: input.preferredLanguage
   });
 
+  const referralAttribution = await attachReferralToNewUser({
+    captureContext: "registration",
+    capturedFrom: input.referralSource ?? "signup",
+    referralCode: input.referralCode || null,
+    referredUserId: user.id
+  });
+
   const rawToken = createOpaqueToken();
   await tokenRepository.createEmailVerificationToken({
     userId: user.id,
@@ -87,6 +95,13 @@ export async function registerUser(input: RegisterInput) {
 
   return {
     ...mapUserSummary(user),
+    referralAttribution: referralAttribution
+      ? {
+          id: referralAttribution.id,
+          referrerUserId: referralAttribution.referrerUserId,
+          status: referralAttribution.status
+        }
+      : null,
     verificationUrl
   };
 }

@@ -14,7 +14,7 @@ export type ProviderEvent = {
   paymentMethodType?: "card" | "mobile_money";
   providerReference: string;
   signature?: string;
-  status: "confirmed" | "failed" | "cancelled";
+  status: "confirmed" | "failed" | "cancelled" | "refunded";
 };
 
 export function createProviderCheckout(request: CheckoutRequest) {
@@ -39,6 +39,6 @@ export function verifyProviderEvent(event: ProviderEvent) {
   return (
     signatureValid &&
     Boolean(event.providerReference) &&
-    ["confirmed", "failed", "cancelled"].includes(event.status)
+    ["confirmed", "failed", "cancelled", "refunded"].includes(event.status)
   );
 }

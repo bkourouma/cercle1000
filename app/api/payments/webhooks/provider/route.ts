@@ -6,7 +6,7 @@ const providerEventSchema = z.object({
   paymentMethodType: z.enum(["card", "mobile_money"]).optional(),
   providerReference: z.string().min(1),
   signature: z.string().optional(),
-  status: z.enum(["confirmed", "failed", "cancelled"])
+  status: z.enum(["confirmed", "failed", "cancelled", "refunded"])
 });
 
 export async function POST(request: Request) {

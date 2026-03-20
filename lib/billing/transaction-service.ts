@@ -66,7 +66,7 @@ export async function updateTransactionStatus(
   providerReference: string,
   input: {
     receiptUrl?: string | null;
-    status: "confirmed" | "failed" | "cancelled";
+    status: "confirmed" | "failed" | "cancelled" | "refunded";
   }
 ) {
   return db.paymentTransaction.update({

@@ -9,7 +9,9 @@ export const registerSchema = z.object({
   profession: z.string().min(1),
   aiLevel: z.string().min(1),
   primaryGoal: z.string().min(1),
-  preferredLanguage: z.string().min(1)
+  preferredLanguage: z.string().min(1),
+  referralCode: z.string().trim().min(4).max(32).optional().or(z.literal("")),
+  referralSource: z.string().trim().min(1).optional()
 });
 
 export const loginSchema = z.object({

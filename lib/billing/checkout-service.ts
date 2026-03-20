@@ -3,11 +3,12 @@ import { applyCouponDiscount, validateCoupon } from "@/lib/billing/coupon-servic
 import { createProviderCheckout } from "@/lib/billing/provider";
 import { getOfferById } from "@/lib/billing/offer-service";
 import { BadRequestError, NotFoundError } from "@/lib/errors";
+import { getReferralForUser } from "@/lib/referrals/attribution-service";
 import { checkoutSchema } from "@/lib/validation/commerce";
 
 export async function createCheckoutSession(userId: string, input: unknown) {
   const payload = checkoutSchema.parse(input);
-  const offer = await getOfferById(payload.offerId);
+  const [offer, referral] = await Promise.all([getOfferById(payload.offerId), getReferralForUser(userId)]);
 
   if (!offer || offer.status !== "published") {
     throw new NotFoundError("Offer not found.");
@@ -53,6 +54,7 @@ export async function createCheckoutSession(userId: string, input: unknown) {
       providerReference: providerCheckout.providerReference,
       status: "confirmed"
     },
+    referralQualificationEligible: referral?.status === "pending_qualification",
     status: transaction.status,
     transactionId: transaction.id
   };

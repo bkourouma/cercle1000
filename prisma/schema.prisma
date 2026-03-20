@@ -50,30 +50,73 @@ enum EventRegistrationStatus {
   attended
 }
 
+enum ReferralEligibilityStatus {
+  active
+  disabled
+}
+
+enum ReferralAttributionStatus {
+  pending_qualification
+  qualified
+  cancelled
+  revoked
+}
+
+enum ReferralRuleStatus {
+  draft
+  active
+  archived
+}
+
+enum ReferralRewardStatus {
+  pending
+  granted
+  used
+  cancelled
+  revoked
+}
+
+enum ReferralBeneficiaryRole {
+  referrer
+  referred_member
+}
+
+enum ReferralAdjustmentTargetType {
+  referral
+  reward
+}
+
 model User {
-  id               String               @id @default(cuid())
-  email            String               @unique
-  passwordHash     String
-  status           UserStatus           @default(pending_verification)
-  primaryRole      PrimaryRole          @default(member_free)
-  emailVerifiedAt  DateTime?
-  lastLoginAt      DateTime?
-  createdAt        DateTime             @default(now())
-  updatedAt        DateTime             @updatedAt
-  profile          Profile?
-  roleAssignments  RoleAssignment[]
-  sessions         Session[]
-  verificationTokens VerificationToken[]
-  passwordResetTokens PasswordResetToken[]
-  entitlements     Entitlement[]
-  payments         PaymentTransaction[]
-  couponRedemptions CouponRedemption[]
-  eventRegistrations EventRegistration[]
-  lessonProgress   LessonProgress[]
-  notifications    Notification[]
-  certificates     Certificate[]
-  favoriteResources FavoriteResource[]
-  blogPosts        BlogPost[]           @relation("BlogPostAuthor")
+  id                     String                    @id @default(cuid())
+  email                  String                    @unique
+  passwordHash           String
+  status                 UserStatus                @default(pending_verification)
+  primaryRole            PrimaryRole               @default(member_free)
+  emailVerifiedAt        DateTime?
+  lastLoginAt            DateTime?
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
+  profile                Profile?
+  roleAssignments        RoleAssignment[]
+  sessions               Session[]
+  verificationTokens     VerificationToken[]
+  passwordResetTokens    PasswordResetToken[]
+  entitlements           Entitlement[]
+  payments               PaymentTransaction[]
+  couponRedemptions      CouponRedemption[]
+  eventRegistrations     EventRegistration[]
+  lessonProgress         LessonProgress[]
+  notifications          Notification[]
+  certificates           Certificate[]
+  favoriteResources      FavoriteResource[]
+  blogPosts              BlogPost[]                @relation("BlogPostAuthor")
+  referralProfile        ReferralProfile?
+  outboundReferrals      ReferralAttribution[]     @relation("ReferralReferrer")
+  inboundReferral        ReferralAttribution?      @relation("ReferralReferred")
+  referralRewardOutcomes ReferralRewardOutcome[]   @relation("ReferralRewardBeneficiary")
+  referralAdjustments    ReferralAdjustmentEvent[] @relation("ReferralAdjustmentActor")
+  createdReferralRules   ReferralRewardRule[]      @relation("ReferralRuleCreator")
+  updatedReferralRules   ReferralRewardRule[]      @relation("ReferralRuleUpdater")
 }
 
 model Session {
@@ -87,34 +130,34 @@ model Session {
 }
 
 model VerificationToken {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   userId     String
   identifier String
-  tokenHash  String   @unique
+  tokenHash  String    @unique
   expiresAt  DateTime
   consumedAt DateTime?
-  createdAt  DateTime @default(now())
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([identifier])
 }
 
 model PasswordResetToken {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   userId     String
   identifier String
-  tokenHash  String   @unique
+  tokenHash  String    @unique
   expiresAt  DateTime
   consumedAt DateTime?
-  createdAt  DateTime @default(now())
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([identifier])
 }
 
 model Profile {
-  id                String @id @default(cuid())
-  userId            String @unique
+  id                String  @id @default(cuid())
+  userId            String  @unique
   firstName         String
   lastName          String
   country           String
@@ -124,34 +167,34 @@ model Profile {
   primaryGoal       String
   preferredLanguage String
   avatarAssetUrl    String?
-  user              User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model RoleAssignment {
-  id              String @id @default(cuid())
+  id              String      @id @default(cuid())
   userId          String
   role            PrimaryRole
   grantedByUserId String
-  grantedAt       DateTime @default(now())
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grantedAt       DateTime    @default(now())
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Offer {
-  id               String               @id @default(cuid())
-  name             String
-  slug             String               @unique
-  offerType        String
-  status           ContentStatus        @default(draft)
-  priceAmount      Decimal              @default(0)
-  priceCurrency    String               @default("XOF")
-  billingInterval  String?
-  includesEventId  String?
-  includesCourseId String?
-  description      String
+  id                 String               @id @default(cuid())
+  name               String
+  slug               String               @unique
+  offerType          String
+  status             ContentStatus        @default(draft)
+  priceAmount        Decimal              @default(0)
+  priceCurrency      String               @default("XOF")
+  billingInterval    String?
+  includesEventId    String?
+  includesCourseId   String?
+  description        String
   launchCountryScope String
-  entitlementRules EntitlementRule[]
-  payments         PaymentTransaction[]
-  couponRedemptions CouponRedemption[]
+  entitlementRules   EntitlementRule[]
+  payments           PaymentTransaction[]
+  couponRedemptions  CouponRedemption[]
 }
 
 model EntitlementRule {
@@ -179,18 +222,18 @@ model Entitlement {
 }
 
 model Course {
-  id                   String              @id @default(cuid())
-  title                String
-  slug                 String              @unique
-  level                String
-  status               ContentStatus       @default(draft)
-  summary              String
+  id                     String              @id @default(cuid())
+  title                  String
+  slug                   String              @unique
+  level                  String
+  status                 ContentStatus       @default(draft)
+  summary                String
   audienceProfessionTags String
-  accessPolicy         String
-  coverImageUrl        String?
-  modules              Module[]
-  certificatePolicies  CertificatePolicy[]
-  certificates         Certificate[]
+  accessPolicy           String
+  coverImageUrl          String?
+  modules                Module[]
+  certificatePolicies    CertificatePolicy[]
+  certificates           Certificate[]
 }
 
 model Module {
@@ -207,7 +250,7 @@ model Module {
 }
 
 model Lesson {
-  id               String        @id @default(cuid())
+  id               String           @id @default(cuid())
   moduleId         String
   title            String
   slug             String
@@ -215,42 +258,42 @@ model Lesson {
   contentBody      String?
   videoAssetUrl    String?
   estimatedMinutes Int
-  isFreePreview    Boolean       @default(false)
-  status           ContentStatus @default(draft)
+  isFreePreview    Boolean          @default(false)
+  status           ContentStatus    @default(draft)
   orderIndex       Int
-  module           Module        @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  module           Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   progress         LessonProgress[]
-  resources        Resource[]    @relation("LessonResources")
+  resources        Resource[]       @relation("LessonResources")
 
   @@unique([moduleId, orderIndex])
 }
 
 model LessonProgress {
-  id             String   @id @default(cuid())
-  userId         String
-  lessonId       String
-  status         String
+  id              String    @id @default(cuid())
+  userId          String
+  lessonId        String
+  status          String
   progressPercent Int
-  completedAt    DateTime?
-  lastViewedAt   DateTime @default(now())
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  lesson         Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completedAt     DateTime?
+  lastViewedAt    DateTime  @default(now())
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson          Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
   @@unique([userId, lessonId])
 }
 
 model Resource {
-  id             String        @id @default(cuid())
+  id             String             @id @default(cuid())
   title          String
-  slug           String        @unique
+  slug           String             @unique
   resourceType   String
   format         String
-  status         ContentStatus @default(draft)
+  status         ContentStatus      @default(draft)
   accessPolicy   String
   professionTags String
   themeTags      String
   assetUrl       String
-  lessons        Lesson[]      @relation("LessonResources")
+  lessons        Lesson[]           @relation("LessonResources")
   favorites      FavoriteResource[]
 }
 
@@ -266,19 +309,19 @@ model FavoriteResource {
 }
 
 model Event {
-  id                String                  @id @default(cuid())
-  title             String
-  slug              String                  @unique
-  eventType         String
-  status            ContentStatus           @default(draft)
-  accessPolicy      String
-  startsAt          DateTime
-  endsAt            DateTime?
-  capacity          Int
-  locationType      String
-  locationValue     String
-  replayResourceId  String?
-  registrations     EventRegistration[]
+  id               String              @id @default(cuid())
+  title            String
+  slug             String              @unique
+  eventType        String
+  status           ContentStatus       @default(draft)
+  accessPolicy     String
+  startsAt         DateTime
+  endsAt           DateTime?
+  capacity         Int
+  locationType     String
+  locationValue    String
+  replayResourceId String?
+  registrations    EventRegistration[]
 }
 
 model EventRegistration {
@@ -295,71 +338,72 @@ model EventRegistration {
 }
 
 model PaymentTransaction {
-  id                String        @id @default(cuid())
-  userId            String
-  offerId           String
-  providerName      String
-  providerReference String        @unique
-  status            PaymentStatus @default(initiated)
-  amount            Decimal
-  currency          String
-  paymentMethodType String
-  couponId          String?
-  confirmedAt       DateTime?
-  receiptUrl        String?
-  createdAt         DateTime      @default(now())
-  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  offer             Offer         @relation(fields: [offerId], references: [id], onDelete: Cascade)
-  coupon            Coupon?       @relation(fields: [couponId], references: [id])
-  couponRedemptions CouponRedemption[]
+  id                 String               @id @default(cuid())
+  userId             String
+  offerId            String
+  providerName       String
+  providerReference  String               @unique
+  status             PaymentStatus        @default(initiated)
+  amount             Decimal
+  currency           String
+  paymentMethodType  String
+  couponId           String?
+  confirmedAt        DateTime?
+  receiptUrl         String?
+  createdAt          DateTime             @default(now())
+  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  offer              Offer                @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  coupon             Coupon?              @relation(fields: [couponId], references: [id])
+  couponRedemptions  CouponRedemption[]
+  qualifyingReferral ReferralAttribution? @relation("ReferralQualifyingPayment")
 }
 
 model Coupon {
-  id              String            @id @default(cuid())
-  code            String            @unique
-  discountType    String
-  discountValue   Decimal
-  validFrom       DateTime
-  validUntil      DateTime
-  maxRedemptions  Int?
-  status          ContentStatus     @default(draft)
-  transactions    PaymentTransaction[]
-  redemptions     CouponRedemption[]
+  id             String               @id @default(cuid())
+  code           String               @unique
+  discountType   String
+  discountValue  Decimal
+  validFrom      DateTime
+  validUntil     DateTime
+  maxRedemptions Int?
+  status         ContentStatus        @default(draft)
+  transactions   PaymentTransaction[]
+  redemptions    CouponRedemption[]
 }
 
 model CouponRedemption {
-  id                   String             @id @default(cuid())
+  id                   String              @id @default(cuid())
   couponId             String
   userId               String
   paymentTransactionId String?
   offerId              String?
-  redeemedAt           DateTime           @default(now())
-  coupon               Coupon             @relation(fields: [couponId], references: [id], onDelete: Cascade)
-  user                 User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  redeemedAt           DateTime            @default(now())
+  coupon               Coupon              @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user                 User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   paymentTransaction   PaymentTransaction? @relation(fields: [paymentTransactionId], references: [id])
-  offer                Offer?             @relation(fields: [offerId], references: [id])
+  offer                Offer?              @relation(fields: [offerId], references: [id])
 }
 
 model CertificatePolicy {
-  id                        String        @id @default(cuid())
-  courseId                  String
-  requiresAllLessonsCompleted Boolean     @default(true)
-  minimumQuizScore          Int?
-  status                    ContentStatus @default(draft)
-  course                    Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  id                          String        @id @default(cuid())
+  courseId                    String
+  requiresAllLessonsCompleted Boolean       @default(true)
+  minimumQuizScore            Int?
+  status                      ContentStatus @default(draft)
+  course                      Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
 }
 
 model Certificate {
-  id                String        @id @default(cuid())
+  id                String   @id @default(cuid())
   userId            String
   courseId          String
-  certificateNumber String        @unique
-  verificationCode  String        @unique
+  certificateNumber String   @unique
+  verificationCode  String   @unique
   status            String
-  issuedAt          DateTime      @default(now())
+  issuedAt          DateTime @default(now())
   pdfAssetUrl       String
-  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  course            Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course            Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
 }
 
 model BlogPost {
@@ -376,18 +420,18 @@ model BlogPost {
 }
 
 model SiteContent {
-  id           String        @id @default(cuid())
-  contentType  String
-  slug         String        @unique
-  status       ContentStatus @default(draft)
-  title        String
-  body         String
+  id            String        @id @default(cuid())
+  contentType   String
+  slug          String        @unique
+  status        ContentStatus @default(draft)
+  title         String
+  body          String
   audienceScope String
-  sortOrder    Int           @default(0)
+  sortOrder     Int           @default(0)
 }
 
 model Notification {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   userId         String
   channel        String
   type           String
@@ -395,6 +439,111 @@ model Notification {
   payloadSummary String
   sentAt         DateTime?
   readAt         DateTime?
-  createdAt      DateTime @default(now())
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime  @default(now())
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ReferralProfile {
+  id                String                    @id @default(cuid())
+  userId            String                    @unique
+  referralCode      String                    @unique
+  eligibilityStatus ReferralEligibilityStatus @default(active)
+  shareLink         String
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+  disabledAt        DateTime?
+  user              User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attributions      ReferralAttribution[]     @relation("ReferralProfileAttributions")
+}
+
+model ReferralRewardRule {
+  id                   String                @id @default(cuid())
+  name                 String
+  description          String?
+  status               ReferralRuleStatus    @default(draft)
+  effectiveFrom        DateTime              @default(now())
+  effectiveTo          DateTime?
+  eligibleOfferScope   String
+  qualificationTrigger String                @default("first_confirmed_payment")
+  referrerBenefitType  String
+  referrerBenefitValue String
+  referredBenefitType  String
+  referredBenefitValue String
+  reversalPolicy       String                @default("revoke_on_refund")
+  createdByUserId      String?
+  updatedByUserId      String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  createdBy            User?                 @relation("ReferralRuleCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  updatedBy            User?                 @relation("ReferralRuleUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  attributions         ReferralAttribution[]
+}
+
+model ReferralAttribution {
+  id                  String                    @id @default(cuid())
+  referrerProfileId   String
+  referrerUserId      String
+  referredUserId      String                    @unique
+  capturedFrom        String
+  captureContext      String?
+  capturedAt          DateTime                  @default(now())
+  registeredAt        DateTime?
+  qualifiedAt         DateTime?
+  qualifyingPaymentId String?                   @unique
+  appliedRuleId       String?
+  status              ReferralAttributionStatus @default(pending_qualification)
+  cancellationReason  String?
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+  referrerProfile     ReferralProfile           @relation("ReferralProfileAttributions", fields: [referrerProfileId], references: [id], onDelete: Cascade)
+  referrer            User                      @relation("ReferralReferrer", fields: [referrerUserId], references: [id], onDelete: Cascade)
+  referred            User                      @relation("ReferralReferred", fields: [referredUserId], references: [id], onDelete: Cascade)
+  qualifyingPayment   PaymentTransaction?       @relation("ReferralQualifyingPayment", fields: [qualifyingPaymentId], references: [id])
+  appliedRule         ReferralRewardRule?       @relation(fields: [appliedRuleId], references: [id], onDelete: SetNull)
+  rewardOutcomes      ReferralRewardOutcome[]
+  adjustmentEvents    ReferralAdjustmentEvent[]
+
+  @@index([referrerUserId, status])
+  @@index([status, qualifiedAt])
+}
+
+model ReferralRewardOutcome {
+  id                    String                    @id @default(cuid())
+  referralAttributionId String
+  beneficiaryUserId     String
+  beneficiaryRole       ReferralBeneficiaryRole
+  rewardType            String
+  rewardValue           String
+  status                ReferralRewardStatus      @default(pending)
+  statusReason          String?
+  appliedRuleSnapshot   String
+  grantedAt             DateTime?
+  usedAt                DateTime?
+  reversedAt            DateTime?
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+  referralAttribution   ReferralAttribution       @relation(fields: [referralAttributionId], references: [id], onDelete: Cascade)
+  beneficiary           User                      @relation("ReferralRewardBeneficiary", fields: [beneficiaryUserId], references: [id], onDelete: Cascade)
+  adjustmentEvents      ReferralAdjustmentEvent[]
+
+  @@unique([referralAttributionId, beneficiaryRole])
+  @@index([beneficiaryUserId, status])
+}
+
+model ReferralAdjustmentEvent {
+  id                    String                       @id @default(cuid())
+  referralAttributionId String?
+  rewardOutcomeId       String?
+  targetType            ReferralAdjustmentTargetType
+  actionType            String
+  previousStatus        String?
+  newStatus             String?
+  reason                String
+  actedByUserId         String
+  createdAt             DateTime                     @default(now())
+  referralAttribution   ReferralAttribution?         @relation(fields: [referralAttributionId], references: [id], onDelete: Cascade)
+  rewardOutcome         ReferralRewardOutcome?       @relation(fields: [rewardOutcomeId], references: [id], onDelete: Cascade)
+  actedByUser           User                         @relation("ReferralAdjustmentActor", fields: [actedByUserId], references: [id], onDelete: Cascade)
+
+  @@index([targetType, createdAt])
 }

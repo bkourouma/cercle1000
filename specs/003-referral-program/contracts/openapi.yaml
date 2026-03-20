@@ -1,0 +1,416 @@
+openapi: 3.1.0
+info:
+  title: Cercle1000 Referral Program API
+  version: 0.1.0
+  description: >
+    API contract for member referral capture, member referral visibility, and
+    administrator rule and adjustment operations.
+servers:
+  - url: https://example.local
+security:
+  - cookieAuth: []
+paths:
+  /api/referrals/resolve:
+    post:
+      summary: Resolve a referral link or code before signup completion
+      tags: [Referrals]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferralResolveRequest'
+      responses:
+        '200':
+          description: Referral code resolved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralResolveResponse'
+        '404':
+          description: Referral code not found or not eligible
+  /api/referrals/attributions:
+    post:
+      summary: Register or confirm referral attribution for a newly created member
+      tags: [Referrals]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferralAttributionRequest'
+      responses:
+        '201':
+          description: Attribution created or confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralAttribution'
+        '409':
+          description: Attribution invalid because the member already has a referrer or the code is ineligible
+  /api/me/referrals:
+    get:
+      summary: Retrieve the signed-in member referral dashboard
+      tags: [Member Referrals]
+      responses:
+        '200':
+          description: Referral dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralDashboard'
+        '401':
+          description: Authentication required
+  /api/admin/referral-rules:
+    get:
+      summary: List referral reward rules
+      tags: [Admin Referrals]
+      responses:
+        '200':
+          description: Referral rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReferralRule'
+    post:
+      summary: Create a referral reward rule
+      tags: [Admin Referrals]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferralRuleInput'
+      responses:
+        '201':
+          description: Rule created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralRule'
+  /api/admin/referral-rules/{ruleId}:
+    patch:
+      summary: Update or archive a referral reward rule
+      tags: [Admin Referrals]
+      parameters:
+        - in: path
+          name: ruleId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferralRuleUpdate'
+      responses:
+        '200':
+          description: Rule updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralRule'
+        '404':
+          description: Rule not found
+  /api/admin/referrals:
+    get:
+      summary: Report and filter referral activity
+      tags: [Admin Referrals]
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+        - in: query
+          name: rewardStatus
+          schema:
+            type: string
+        - in: query
+          name: referrerId
+          schema:
+            type: string
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Filtered referral report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralAdminReport'
+  /api/admin/referrals/{referralId}/adjustments:
+    post:
+      summary: Apply a manual adjustment to a referral or reward outcome
+      tags: [Admin Referrals]
+      parameters:
+        - in: path
+          name: referralId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferralAdjustmentRequest'
+      responses:
+        '201':
+          description: Adjustment recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralAdjustment'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: authjs.session-token
+  schemas:
+    ReferralResolveRequest:
+      type: object
+      required: [referralCode]
+      properties:
+        referralCode:
+          type: string
+        source:
+          type: string
+    ReferralResolveResponse:
+      type: object
+      required: [isValid, referralCode]
+      properties:
+        isValid:
+          type: boolean
+        referralCode:
+          type: string
+        referrerDisplayName:
+          type: string
+        programMessage:
+          type: string
+    ReferralAttributionRequest:
+      type: object
+      required: [referralCode, referredUserId]
+      properties:
+        referralCode:
+          type: string
+        referredUserId:
+          type: string
+        capturedFrom:
+          type: string
+    ReferralAttribution:
+      type: object
+      required: [id, referrerUserId, referredUserId, status, capturedAt]
+      properties:
+        id:
+          type: string
+        referrerUserId:
+          type: string
+        referredUserId:
+          type: string
+        status:
+          type: string
+        capturedAt:
+          type: string
+          format: date-time
+        qualifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+    ReferralDashboard:
+      type: object
+      required: [referralCode, shareLink, summary, referrals, rewards]
+      properties:
+        referralCode:
+          type: string
+        shareLink:
+          type: string
+        summary:
+          type: object
+          required: [invitedCount, pendingCount, qualifiedCount, rewardedCount]
+          properties:
+            invitedCount:
+              type: integer
+            pendingCount:
+              type: integer
+            qualifiedCount:
+              type: integer
+            rewardedCount:
+              type: integer
+        referrals:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReferralStatusItem'
+        rewards:
+          type: array
+          items:
+            $ref: '#/components/schemas/RewardOutcome'
+    ReferralStatusItem:
+      type: object
+      required: [id, referredMemberLabel, status, milestoneMessage]
+      properties:
+        id:
+          type: string
+        referredMemberLabel:
+          type: string
+        status:
+          type: string
+        milestoneMessage:
+          type: string
+        qualifyingPaymentStatus:
+          type: string
+    RewardOutcome:
+      type: object
+      required: [id, beneficiaryRole, rewardType, rewardValue, status]
+      properties:
+        id:
+          type: string
+        beneficiaryRole:
+          type: string
+          enum: [referrer, referred_member]
+        rewardType:
+          type: string
+        rewardValue:
+          type: string
+        status:
+          type: string
+        statusReason:
+          type: string
+    ReferralRuleInput:
+      type: object
+      required:
+        - name
+        - eligibleOfferScope
+        - referrerBenefitType
+        - referrerBenefitValue
+        - referredBenefitType
+        - referredBenefitValue
+      properties:
+        name:
+          type: string
+        eligibleOfferScope:
+          type: string
+        effectiveFrom:
+          type: string
+          format: date-time
+        effectiveTo:
+          type: string
+          format: date-time
+          nullable: true
+        referrerBenefitType:
+          type: string
+        referrerBenefitValue:
+          type: string
+        referredBenefitType:
+          type: string
+        referredBenefitValue:
+          type: string
+        reversalPolicy:
+          type: string
+    ReferralRuleUpdate:
+      allOf:
+        - $ref: '#/components/schemas/ReferralRuleInput'
+        - type: object
+          properties:
+            status:
+              type: string
+    ReferralRule:
+      type: object
+      required: [id, name, status, eligibleOfferScope]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+        eligibleOfferScope:
+          type: string
+        effectiveFrom:
+          type: string
+          format: date-time
+        effectiveTo:
+          type: string
+          format: date-time
+          nullable: true
+    ReferralAdminReport:
+      type: object
+      required: [summary, items]
+      properties:
+        summary:
+          type: object
+          required: [capturedCount, qualifiedCount, grantedRewardCount]
+          properties:
+            capturedCount:
+              type: integer
+            qualifiedCount:
+              type: integer
+            grantedRewardCount:
+              type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReferralItem'
+    AdminReferralItem:
+      type: object
+      required: [id, referrerLabel, referredLabel, status, rewardStatuses]
+      properties:
+        id:
+          type: string
+        referrerLabel:
+          type: string
+        referredLabel:
+          type: string
+        status:
+          type: string
+        rewardStatuses:
+          type: array
+          items:
+            type: string
+        activeRuleName:
+          type: string
+        qualifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+    ReferralAdjustmentRequest:
+      type: object
+      required: [targetType, actionType, reason]
+      properties:
+        targetType:
+          type: string
+          enum: [referral, reward]
+        targetRewardId:
+          type: string
+        actionType:
+          type: string
+        reason:
+          type: string
+    ReferralAdjustment:
+      type: object
+      required: [id, targetType, actionType, reason, actedByUserId, createdAt]
+      properties:
+        id:
+          type: string
+        targetType:
+          type: string
+        actionType:
+          type: string
+        reason:
+          type: string
+        actedByUserId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time

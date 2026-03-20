@@ -6,6 +6,7 @@ const prisma = new PrismaClient();
 const SEED_NOW = new Date("2026-03-20T09:00:00.000Z");
 const YEAR_END = new Date("2026-12-31T23:59:59.000Z");
 const YEAR_START = new Date("2026-01-01T00:00:00.000Z");
+const APP_BASE_URL = "http://localhost:3000";
 
 async function upsertUser(input: {
   email: string;
@@ -95,6 +96,23 @@ async function upsertNotification(input: {
   });
 }
 
+async function upsertReferralProfile(input: { referralCode: string; userId: string }) {
+  return prisma.referralProfile.upsert({
+    where: { userId: input.userId },
+    update: {
+      disabledAt: null,
+      eligibilityStatus: "active",
+      referralCode: input.referralCode,
+      shareLink: `${APP_BASE_URL}/signup?ref=${input.referralCode}`
+    },
+    create: {
+      referralCode: input.referralCode,
+      shareLink: `${APP_BASE_URL}/signup?ref=${input.referralCode}`,
+      userId: input.userId
+    }
+  });
+}
+
 async function main() {
   const admin = await upsertUser({
     email: "admin@cercle1000.local",
@@ -123,6 +141,15 @@ async function main() {
     role: "member_premium"
   });
 
+  const invitee = await upsertUser({
+    email: "invitee@cercle1000.local",
+    firstName: "Fatou",
+    lastName: "Kone",
+    password: "Invitee123!",
+    profession: "Dirigeante",
+    role: "member_free"
+  });
+
   await upsertUser({
     email: "pending@cercle1000.local",
     firstName: "Kady",
@@ -131,6 +158,16 @@ async function main() {
     profession: "Formatrice",
     role: "member_free",
     status: "pending_verification"
+  });
+
+  const memberReferralProfile = await upsertReferralProfile({
+    referralCode: "AWA2026A",
+    userId: member.id
+  });
+
+  const premiumReferralProfile = await upsertReferralProfile({
+    referralCode: "MARIAM26",
+    userId: premiumMember.id
   });
 
   await prisma.siteContent.upsert({
@@ -492,6 +529,40 @@ async function main() {
     where: { slug: "premium-monthly" }
   });
 
+  const referralRule = await prisma.referralRewardRule.upsert({
+    where: { id: "default-referral-rule" },
+    update: {
+      createdByUserId: admin.id,
+      description: "Regle de parrainage pilote pour la premiere conversion payante.",
+      effectiveFrom: YEAR_START,
+      effectiveTo: null,
+      eligibleOfferScope: premiumOffer.slug,
+      name: "Parrainage premier achat premium",
+      referredBenefitType: "welcome_bonus",
+      referredBenefitValue: "Bonus de bienvenue premium",
+      referrerBenefitType: "growth_credit",
+      referrerBenefitValue: "Credit de parrainage premium",
+      reversalPolicy: "revoke_on_refund",
+      status: "active",
+      updatedByUserId: admin.id
+    },
+    create: {
+      createdByUserId: admin.id,
+      description: "Regle de parrainage pilote pour la premiere conversion payante.",
+      effectiveFrom: YEAR_START,
+      eligibleOfferScope: premiumOffer.slug,
+      id: "default-referral-rule",
+      name: "Parrainage premier achat premium",
+      referredBenefitType: "welcome_bonus",
+      referredBenefitValue: "Bonus de bienvenue premium",
+      referrerBenefitType: "growth_credit",
+      referrerBenefitValue: "Credit de parrainage premium",
+      reversalPolicy: "revoke_on_refund",
+      status: "active",
+      updatedByUserId: admin.id
+    }
+  });
+
   await prisma.entitlementRule.upsert({
     where: { id: "premium-membership-rule" },
     update: {
@@ -636,6 +707,138 @@ async function main() {
     }
   });
 
+  const qualifyingPayment = await prisma.paymentTransaction.findUniqueOrThrow({
+    where: {
+      providerReference: "seed-confirmed-payment"
+    }
+  });
+
+  const qualifiedReferral = await prisma.referralAttribution.upsert({
+    where: {
+      referredUserId: premiumMember.id
+    },
+    update: {
+      appliedRuleId: referralRule.id,
+      captureContext: "seed-signup",
+      capturedAt: SEED_NOW,
+      capturedFrom: "signup",
+      qualifiedAt: SEED_NOW,
+      qualifyingPaymentId: qualifyingPayment.id,
+      referrerProfileId: memberReferralProfile.id,
+      referrerUserId: member.id,
+      registeredAt: SEED_NOW,
+      status: "qualified"
+    },
+    create: {
+      appliedRuleId: referralRule.id,
+      captureContext: "seed-signup",
+      capturedAt: SEED_NOW,
+      capturedFrom: "signup",
+      qualifiedAt: SEED_NOW,
+      qualifyingPaymentId: qualifyingPayment.id,
+      referredUserId: premiumMember.id,
+      referrerProfileId: memberReferralProfile.id,
+      referrerUserId: member.id,
+      registeredAt: SEED_NOW,
+      status: "qualified"
+    }
+  });
+
+  await prisma.referralRewardOutcome.upsert({
+    where: {
+      referralAttributionId_beneficiaryRole: {
+        beneficiaryRole: "referrer",
+        referralAttributionId: qualifiedReferral.id
+      }
+    },
+    update: {
+      appliedRuleSnapshot: JSON.stringify({
+        ruleId: referralRule.id,
+        ruleName: referralRule.name
+      }),
+      beneficiaryUserId: member.id,
+      grantedAt: SEED_NOW,
+      rewardType: "growth_credit",
+      rewardValue: "Credit de parrainage premium",
+      status: "granted",
+      statusReason: "Accorde apres le premier achat premium du filleul."
+    },
+    create: {
+      appliedRuleSnapshot: JSON.stringify({
+        ruleId: referralRule.id,
+        ruleName: referralRule.name
+      }),
+      beneficiaryRole: "referrer",
+      beneficiaryUserId: member.id,
+      grantedAt: SEED_NOW,
+      referralAttributionId: qualifiedReferral.id,
+      rewardType: "growth_credit",
+      rewardValue: "Credit de parrainage premium",
+      status: "granted",
+      statusReason: "Accorde apres le premier achat premium du filleul."
+    }
+  });
+
+  await prisma.referralRewardOutcome.upsert({
+    where: {
+      referralAttributionId_beneficiaryRole: {
+        beneficiaryRole: "referred_member",
+        referralAttributionId: qualifiedReferral.id
+      }
+    },
+    update: {
+      appliedRuleSnapshot: JSON.stringify({
+        ruleId: referralRule.id,
+        ruleName: referralRule.name
+      }),
+      beneficiaryUserId: premiumMember.id,
+      grantedAt: SEED_NOW,
+      rewardType: "welcome_bonus",
+      rewardValue: "Bonus de bienvenue premium",
+      status: "granted",
+      statusReason: "Accorde au filleul apres son premier achat premium."
+    },
+    create: {
+      appliedRuleSnapshot: JSON.stringify({
+        ruleId: referralRule.id,
+        ruleName: referralRule.name
+      }),
+      beneficiaryRole: "referred_member",
+      beneficiaryUserId: premiumMember.id,
+      grantedAt: SEED_NOW,
+      referralAttributionId: qualifiedReferral.id,
+      rewardType: "welcome_bonus",
+      rewardValue: "Bonus de bienvenue premium",
+      status: "granted",
+      statusReason: "Accorde au filleul apres son premier achat premium."
+    }
+  });
+
+  await prisma.referralAttribution.upsert({
+    where: {
+      referredUserId: invitee.id
+    },
+    update: {
+      captureContext: "seed-signup",
+      capturedAt: SEED_NOW,
+      capturedFrom: "signup",
+      referrerProfileId: premiumReferralProfile.id,
+      referrerUserId: premiumMember.id,
+      registeredAt: SEED_NOW,
+      status: "pending_qualification"
+    },
+    create: {
+      captureContext: "seed-signup",
+      capturedAt: SEED_NOW,
+      capturedFrom: "signup",
+      referredUserId: invitee.id,
+      referrerProfileId: premiumReferralProfile.id,
+      referrerUserId: premiumMember.id,
+      registeredAt: SEED_NOW,
+      status: "pending_qualification"
+    }
+  });
+
   await prisma.eventRegistration.upsert({
     where: {
       eventId_userId: {
@@ -766,6 +969,22 @@ async function main() {
     payloadSummary: "Paiement confirme pour Cercle Premium Mensuel. Recu: /downloads/seed-confirmed-payment-receipt.pdf",
     status: "sent",
     type: "payment_confirmed",
+    userId: premiumMember.id
+  });
+
+  await upsertNotification({
+    channel: "email",
+    payloadSummary: "Parrainage qualifie pour premium@cercle1000.local. Credit de parrainage premium accorde.",
+    status: "sent",
+    type: "referral_qualified",
+    userId: member.id
+  });
+
+  await upsertNotification({
+    channel: "email",
+    payloadSummary: "Votre bonus de bienvenue premium est disponible suite au parrainage.",
+    status: "sent",
+    type: "referral_qualified",
     userId: premiumMember.id
   });
 
