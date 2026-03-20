@@ -31,7 +31,11 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+- [ ] Scope and success metrics clearly support a user or business outcome.
+- [ ] Mobile-first critical journeys and low-friction usage have been considered.
+- [ ] Access roles, gated content, and payment-linked entitlements are defined.
+- [ ] Administrator workflows can operate the feature without routine code changes.
+- [ ] Work is structured into independently testable user-story increments.
 
 ## Project Structure
 

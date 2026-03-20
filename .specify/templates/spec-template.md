@@ -100,6 +100,15 @@
 - **[Entity 1]**: [What it represents, key attributes without implementation]
 - **[Entity 2]**: [What it represents, relationships to other entities]
 
+## Assumptions & Scope Boundaries
+
+<!--
+  ACTION REQUIRED: Document reasonable defaults, explicit inclusions/exclusions,
+  and any constraints that keep the MVP or feature scope bounded.
+-->
+
+- [Assumption or scope boundary]
+
 ## Success Criteria *(mandatory)*
 
 <!--
