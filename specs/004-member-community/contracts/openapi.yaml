@@ -1,0 +1,300 @@
+openapi: 3.1.0
+info:
+  title: Cercle1000 Member Community API
+  version: 0.1.0
+  description: >
+    API contract for member discussion feed, topic filtering, replies,
+    community notifications, and admin moderation operations.
+servers:
+  - url: https://example.local
+security:
+  - cookieAuth: []
+paths:
+  /api/community/feed:
+    get:
+      summary: Retrieve the member community feed
+      tags: [Community]
+      parameters:
+        - in: query
+          name: topic
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Community feed items
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityFeedResponse'
+  /api/community/posts:
+    post:
+      summary: Create a new community post
+      tags: [Community]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePostRequest'
+      responses:
+        '201':
+          description: Post created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityPost'
+  /api/community/posts/{postId}/replies:
+    post:
+      summary: Add a reply to a community post
+      tags: [Community]
+      parameters:
+        - in: path
+          name: postId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReplyRequest'
+      responses:
+        '201':
+          description: Reply created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityReply'
+  /api/me/community-notifications:
+    get:
+      summary: Retrieve community notification references for the current member
+      tags: [Community Notifications]
+      responses:
+        '200':
+          description: Community notifications
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityNotificationsResponse'
+  /api/admin/community/moderation:
+    get:
+      summary: Retrieve recent moderation review items
+      tags: [Admin Community]
+      responses:
+        '200':
+          description: Moderation review items
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommunityModerationResponse'
+  /api/admin/community/moderation/{targetType}/{targetId}:
+    post:
+      summary: Hide or restore a community item
+      tags: [Admin Community]
+      parameters:
+        - in: path
+          name: targetType
+          required: true
+          schema:
+            type: string
+            enum: [post, reply]
+        - in: path
+          name: targetId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModerationActionRequest'
+      responses:
+        '201':
+          description: Moderation action recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModerationAction'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: authjs.session-token
+  schemas:
+    CommunityFeedResponse:
+      type: object
+      required: [topics, items]
+      properties:
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommunityTopic'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommunityFeedItem'
+    CommunityTopic:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+    CommunityFeedItem:
+      type: object
+      required: [id, title, body, authorLabel, topics, replyCount, lastActivityAt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        authorLabel:
+          type: string
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommunityTopic'
+        replyCount:
+          type: integer
+        lastActivityAt:
+          type: string
+          format: date-time
+        latestReplies:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommunityReply'
+    CommunityPost:
+      type: object
+      required: [id, title, body, visibilityStatus]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        visibilityStatus:
+          type: string
+    CreatePostRequest:
+      type: object
+      required: [title, body, topicSlugs]
+      properties:
+        title:
+          type: string
+        body:
+          type: string
+        topicSlugs:
+          type: array
+          items:
+            type: string
+    CommunityReply:
+      type: object
+      required: [id, body, authorLabel, visibilityStatus]
+      properties:
+        id:
+          type: string
+        body:
+          type: string
+        authorLabel:
+          type: string
+        visibilityStatus:
+          type: string
+    CreateReplyRequest:
+      type: object
+      required: [body]
+      properties:
+        body:
+          type: string
+    CommunityNotificationsResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommunityNotificationItem'
+    CommunityNotificationItem:
+      type: object
+      required: [id, type, summary, postId]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        summary:
+          type: string
+        postId:
+          type: string
+        replyId:
+          type: string
+          nullable: true
+    CommunityModerationResponse:
+      type: object
+      required: [summary, items]
+      properties:
+        summary:
+          type: object
+          required: [postCount, replyCount, activeContributors, moderationActions]
+          properties:
+            postCount:
+              type: integer
+            replyCount:
+              type: integer
+            activeContributors:
+              type: integer
+            moderationActions:
+              type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModerationReviewItem'
+    ModerationReviewItem:
+      type: object
+      required: [targetId, targetType, authorLabel, visibilityStatus]
+      properties:
+        targetId:
+          type: string
+        targetType:
+          type: string
+        authorLabel:
+          type: string
+        visibilityStatus:
+          type: string
+        preview:
+          type: string
+    ModerationActionRequest:
+      type: object
+      required: [actionType, reason]
+      properties:
+        actionType:
+          type: string
+          enum: [hide, restore]
+        reason:
+          type: string
+    ModerationAction:
+      type: object
+      required: [id, targetType, actionType, reason, actedByUserId, createdAt]
+      properties:
+        id:
+          type: string
+        targetType:
+          type: string
+        actionType:
+          type: string
+        reason:
+          type: string
+        actedByUserId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time

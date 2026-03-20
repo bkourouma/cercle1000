@@ -11,7 +11,13 @@ export async function getAdminMetrics() {
     offers,
     events,
     qualifiedReferrals,
-    grantedReferralRewards
+    grantedReferralRewards,
+    communityPosts,
+    communityReplies,
+    communityModerations,
+    communityHiddenPosts,
+    communityHiddenReplies,
+    communityContributors
   ] =
     await Promise.all([
       db.user.count(),
@@ -40,6 +46,24 @@ export async function getAdminMetrics() {
             in: ["granted", "used"]
           }
         }
+      }),
+      db.communityPost.count(),
+      db.communityReply.count(),
+      db.communityModerationAction.count(),
+      db.communityPost.count({
+        where: {
+          visibilityStatus: "hidden"
+        }
+      }),
+      db.communityReply.count({
+        where: {
+          visibilityStatus: "hidden"
+        }
+      }),
+      db.user.count({
+        where: {
+          OR: [{ communityPosts: { some: {} } }, { communityReplies: { some: {} } }]
+        }
       })
     ]);
 
@@ -53,6 +77,11 @@ export async function getAdminMetrics() {
     offers,
     events,
     qualifiedReferrals,
-    grantedReferralRewards
+    grantedReferralRewards,
+    communityPosts,
+    communityReplies,
+    communityModerations,
+    communityHiddenItems: communityHiddenPosts + communityHiddenReplies,
+    communityContributors
   };
 }

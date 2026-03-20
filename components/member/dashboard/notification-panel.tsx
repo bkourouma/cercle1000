@@ -1,18 +1,42 @@
-import { notifications } from "@/lib/mock-data";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
-export function NotificationPanel() {
+export function NotificationPanel(props: {
+  items: Array<{
+    actionUrl?: string | null;
+    createdAt?: Date;
+    id: string;
+    payloadSummary: string;
+    status: string;
+    type: string;
+  }>;
+  title?: string;
+}) {
   return (
     <Card>
       <Badge variant="warning">Alertes</Badge>
-      <h2>Centre de notifications</h2>
+      <h2>{props.title ?? "Centre de notifications"}</h2>
       <div className="feed-list">
-        {notifications.map((item) => (
-          <div key={item.id} className="muted">
-            {item.type} - {item.status}
-          </div>
-        ))}
+        {props.items.length ? (
+          props.items.map((item) => (
+            <div key={item.id}>
+              <strong>{item.type}</strong>
+              <p className="muted">{item.payloadSummary}</p>
+              <p className="muted">
+                {item.status}
+                {item.createdAt ? ` - ${item.createdAt.toLocaleString("fr-FR")}` : ""}
+              </p>
+              {item.actionUrl ? (
+                <Button href={item.actionUrl} size="sm" variant="ghost">
+                  Ouvrir
+                </Button>
+              ) : null}
+            </div>
+          ))
+        ) : (
+          <p className="muted">Aucune notification a afficher.</p>
+        )}
       </div>
     </Card>
   );

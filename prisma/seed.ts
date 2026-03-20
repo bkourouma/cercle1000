@@ -59,8 +59,11 @@ async function upsertUser(input: {
 }
 
 async function upsertNotification(input: {
+  actionUrl?: string | null;
   channel: "email" | "in_app";
   payloadSummary: string;
+  referenceId?: string | null;
+  referenceType?: string | null;
   status: "queued" | "sent";
   type: string;
   userId: string;
@@ -77,7 +80,10 @@ async function upsertNotification(input: {
     return prisma.notification.update({
       where: { id: existing.id },
       data: {
+        actionUrl: input.actionUrl ?? null,
         payloadSummary: input.payloadSummary,
+        referenceId: input.referenceId ?? null,
+        referenceType: input.referenceType ?? null,
         sentAt: input.status === "sent" ? SEED_NOW : null,
         status: input.status
       }
@@ -86,12 +92,155 @@ async function upsertNotification(input: {
 
   return prisma.notification.create({
     data: {
+      actionUrl: input.actionUrl ?? null,
       channel: input.channel,
       payloadSummary: input.payloadSummary,
+      referenceId: input.referenceId ?? null,
+      referenceType: input.referenceType ?? null,
       sentAt: input.status === "sent" ? SEED_NOW : null,
       status: input.status,
       type: input.type,
       userId: input.userId
+    }
+  });
+}
+
+async function upsertCommunityTopic(input: {
+  description: string;
+  name: string;
+  slug: string;
+  sortOrder: number;
+}) {
+  return prisma.communityTopic.upsert({
+    where: { slug: input.slug },
+    update: {
+      description: input.description,
+      name: input.name,
+      sortOrder: input.sortOrder,
+      status: "published"
+    },
+    create: {
+      description: input.description,
+      name: input.name,
+      slug: input.slug,
+      sortOrder: input.sortOrder,
+      status: "published"
+    }
+  });
+}
+
+async function upsertCommunityPost(input: {
+  authorUserId: string;
+  body: string;
+  title: string;
+  topicIds: string[];
+  visibilityStatus?: "hidden" | "published";
+}) {
+  const existing = await prisma.communityPost.findFirst({
+    where: {
+      authorUserId: input.authorUserId,
+      title: input.title
+    }
+  });
+
+  if (existing) {
+    return prisma.communityPost.update({
+      where: { id: existing.id },
+      data: {
+        body: input.body,
+        lastActivityAt: SEED_NOW,
+        topicLinks: {
+          deleteMany: {},
+          create: input.topicIds.map((topicId) => ({ topicId }))
+        },
+        visibilityStatus: input.visibilityStatus ?? "published"
+      }
+    });
+  }
+
+  return prisma.communityPost.create({
+    data: {
+      authorUserId: input.authorUserId,
+      body: input.body,
+      lastActivityAt: SEED_NOW,
+      title: input.title,
+      topicLinks: {
+        create: input.topicIds.map((topicId) => ({ topicId }))
+      },
+      visibilityStatus: input.visibilityStatus ?? "published"
+    }
+  });
+}
+
+async function upsertCommunityReply(input: {
+  authorUserId: string;
+  body: string;
+  postId: string;
+  visibilityStatus?: "hidden" | "published";
+}) {
+  const existing = await prisma.communityReply.findFirst({
+    where: {
+      authorUserId: input.authorUserId,
+      body: input.body,
+      postId: input.postId
+    }
+  });
+
+  if (existing) {
+    return prisma.communityReply.update({
+      where: { id: existing.id },
+      data: {
+        visibilityStatus: input.visibilityStatus ?? "published"
+      }
+    });
+  }
+
+  return prisma.communityReply.create({
+    data: {
+      authorUserId: input.authorUserId,
+      body: input.body,
+      postId: input.postId,
+      visibilityStatus: input.visibilityStatus ?? "published"
+    }
+  });
+}
+
+async function upsertCommunityModerationAction(input: {
+  actedByUserId: string;
+  actionType: "hide" | "restore";
+  postId?: string;
+  reason: string;
+  replyId?: string;
+  targetType: "post" | "reply";
+}) {
+  const existing = await prisma.communityModerationAction.findFirst({
+    where: {
+      actionType: input.actionType,
+      postId: input.postId,
+      reason: input.reason,
+      replyId: input.replyId,
+      targetType: input.targetType
+    }
+  });
+
+  if (existing) {
+    return prisma.communityModerationAction.update({
+      where: { id: existing.id },
+      data: {
+        actedByUserId: input.actedByUserId,
+        reason: input.reason
+      }
+    });
+  }
+
+  return prisma.communityModerationAction.create({
+    data: {
+      actedByUserId: input.actedByUserId,
+      actionType: input.actionType,
+      postId: input.postId,
+      reason: input.reason,
+      replyId: input.replyId,
+      targetType: input.targetType
     }
   });
 }
@@ -210,6 +359,82 @@ async function main() {
       status: "published",
       title: "Strategie IA pour PME"
     }
+  });
+
+  const productivityTopic = await upsertCommunityTopic({
+    description: "Bonnes pratiques pour gagner du temps avec l'IA au quotidien.",
+    name: "Productivite",
+    slug: "productivite-ia",
+    sortOrder: 1
+  });
+
+  const pilotTopic = await upsertCommunityTopic({
+    description: "Retours d'experience et cadrage des premiers pilotes IA.",
+    name: "Pilotes IA",
+    slug: "pilotes-ia",
+    sortOrder: 2
+  });
+
+  const salesTopic = await upsertCommunityTopic({
+    description: "Usages IA pour la prospection, la vente et la relation client.",
+    name: "Vente",
+    slug: "vente-ia",
+    sortOrder: 3
+  });
+
+  const memberPost = await upsertCommunityPost({
+    authorUserId: member.id,
+    body: "Je cherche un rituel simple pour cadrer un premier pilote IA avec mon equipe. Quels indicateurs avez-vous gardes au debut ?",
+    title: "Comment cadrer un premier pilote IA sans noyer l'equipe ?",
+    topicIds: [pilotTopic.id, productivityTopic.id]
+  });
+
+  const premiumPost = await upsertCommunityPost({
+    authorUserId: premiumMember.id,
+    body: "Nous avons gagne du temps en standardisant les comptes rendus client. Je peux partager la structure qui a le mieux marche.",
+    title: "Retour terrain sur l'automatisation des comptes rendus client",
+    topicIds: [productivityTopic.id, salesTopic.id]
+  });
+
+  const visibleReply = await upsertCommunityReply({
+    authorUserId: premiumMember.id,
+    body: "Nous avons commence avec trois indicateurs: temps gagne, qualite percue et adoption equipe. Commencez petit et rendez la revue hebdomadaire tres concrete.",
+    postId: memberPost.id
+  });
+
+  const mentionedReply = await upsertCommunityReply({
+    authorUserId: admin.id,
+    body: "@member je peux aussi partager un canevas de revue pour votre prochain atelier si besoin.",
+    postId: premiumPost.id
+  });
+
+  const hiddenReply = await upsertCommunityReply({
+    authorUserId: invitee.id,
+    body: "Message hors sujet masque pour garder un fil utile.",
+    postId: memberPost.id,
+    visibilityStatus: "hidden"
+  });
+
+  await prisma.communityPost.update({
+    where: { id: memberPost.id },
+    data: {
+      lastActivityAt: SEED_NOW
+    }
+  });
+
+  await prisma.communityPost.update({
+    where: { id: premiumPost.id },
+    data: {
+      lastActivityAt: SEED_NOW
+    }
+  });
+
+  await upsertCommunityModerationAction({
+    actedByUserId: admin.id,
+    actionType: "hide",
+    reason: "Seed moderation: contenu hors sujet pour la demonstration admin.",
+    replyId: hiddenReply.id,
+    targetType: "reply"
   });
 
   const course = await prisma.course.upsert({
@@ -994,6 +1219,39 @@ async function main() {
     status: "sent",
     type: "certificate_issued",
     userId: premiumMember.id
+  });
+
+  await upsertNotification({
+    actionUrl: `/communaute?post=${memberPost.id}`,
+    channel: "in_app",
+    payloadSummary: `Mariam Doumbia a repondu a votre discussion "${memberPost.title}".`,
+    referenceId: visibleReply.id,
+    referenceType: "community_reply",
+    status: "sent",
+    type: "community_reply",
+    userId: member.id
+  });
+
+  await upsertNotification({
+    actionUrl: `/communaute?post=${premiumPost.id}`,
+    channel: "in_app",
+    payloadSummary: `Aminata Konate vous a mentionne(e) dans "${premiumPost.title}".`,
+    referenceId: mentionedReply.id,
+    referenceType: "community_reply",
+    status: "sent",
+    type: "community_mention",
+    userId: member.id
+  });
+
+  await upsertNotification({
+    actionUrl: `/communaute?post=${memberPost.id}`,
+    channel: "in_app",
+    payloadSummary: "Reponse masquee par moderation. Raison: Seed moderation: contenu hors sujet pour la demonstration admin.",
+    referenceId: hiddenReply.id,
+    referenceType: "community_reply",
+    status: "sent",
+    type: "admin_community_moderation",
+    userId: admin.id
   });
 
   console.log("Seed complete");

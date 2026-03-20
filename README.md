@@ -2,7 +2,7 @@
 
 Plateforme web du programme Le Cercle des 1000, en cours de durcissement vers
 un noyau de production: persistance reelle, authentification durable, back-office,
-paiements, progression d'apprentissage et verification automatisee.
+paiements, progression d'apprentissage, communaute membre et verification automatisee.
 
 ## Stack
 
@@ -97,6 +97,14 @@ Validation locale confirmee le 20 mars 2026:
 - En local, les liens de verification et de reinitialisation sont exposes via les reponses API et stockes comme notifications.
 - La connexion effective de l'interface passe par Auth.js et les sessions JWT.
 
+## Flux communaute locaux
+
+- Le feed membre est disponible dans `D:\APP\Cercle1000\app\(member)\communaute\page.tsx`.
+- Les notifications de reponse et de mention sont visibles dans
+  `D:\APP\Cercle1000\app\(member)\notifications\page.tsx`.
+- Les operations de moderation et les metriques communautaires sont centralisees dans
+  `D:\APP\Cercle1000\app\(admin)\admin\community\page.tsx`.
+
 ## Documentation produit
 
 - [MVP Spec](D:\APP\Cercle1000\specs\001-cercle-platform-mvp\spec.md)
@@ -104,6 +112,9 @@ Validation locale confirmee le 20 mars 2026:
 - [Production Core Spec](D:\APP\Cercle1000\specs\002-production-platform-core\spec.md)
 - [Production Core Plan](D:\APP\Cercle1000\specs\002-production-platform-core\plan.md)
 - [Production Core Tasks](D:\APP\Cercle1000\specs\002-production-platform-core\tasks.md)
+- [Member Community Spec](D:\APP\Cercle1000\specs\004-member-community\spec.md)
+- [Member Community Plan](D:\APP\Cercle1000\specs\004-member-community\plan.md)
+- [Member Community Tasks](D:\APP\Cercle1000\specs\004-member-community\tasks.md)
 
 ## Validation rapide
 
@@ -111,5 +122,7 @@ Validation locale confirmee le 20 mars 2026:
 - Verifier la mise a jour du profil via `D:\APP\Cercle1000\app\api\me\profile\route.ts`
 - Verifier le parcours de parrainage via `D:\APP\Cercle1000\app\(member)\referrals\page.tsx`
   et `D:\APP\Cercle1000\app\(admin)\admin\referrals\page.tsx`
+- Verifier le parcours communaute via `D:\APP\Cercle1000\app\(member)\communaute\page.tsx`
+  et `D:\APP\Cercle1000\app\(admin)\admin\community\page.tsx`
 - Verifier les seeds Prisma et les protections de routes membre/admin
 - Executer la pipeline automatisee puis le smoke e2e si la base locale est disponible

@@ -2,8 +2,11 @@ import { db } from "@/lib/db";
 import { logError, logInfo, logWarn } from "@/lib/logging";
 
 export type NotificationPayload = {
+  actionUrl?: string;
   channel: "email" | "in_app";
   payloadSummary: string;
+  referenceId?: string;
+  referenceType?: string;
   status?: "queued" | "sent" | "failed";
   type: string;
   userId: string;
@@ -25,8 +28,11 @@ export async function queueNotification(payload: NotificationPayload) {
   try {
     const existing = await db.notification.findFirst({
       where: {
+        actionUrl: payload.actionUrl,
         channel: payload.channel,
         payloadSummary,
+        referenceId: payload.referenceId,
+        referenceType: payload.referenceType,
         status: {
           in: ["queued", "sent"]
         },
@@ -49,7 +55,10 @@ export async function queueNotification(payload: NotificationPayload) {
     const created = await db.notification.create({
       data: {
         channel: payload.channel,
+        actionUrl: payload.actionUrl,
         payloadSummary,
+        referenceId: payload.referenceId,
+        referenceType: payload.referenceType,
         sentAt,
         status,
         type: payload.type,
@@ -75,6 +84,14 @@ export async function queueNotification(payload: NotificationPayload) {
     });
     return null;
   }
+}
+
+export async function listUserNotifications(userId: string) {
+  return db.notification.findMany({
+    where: { userId },
+    orderBy: [{ createdAt: "desc" }],
+    take: 20
+  });
 }
 
 export async function sendEmailVerificationNotification(

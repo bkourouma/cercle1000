@@ -12,6 +12,7 @@ const adminLinks = [
   { href: "/admin/offers", label: "Offres" },
   { href: "/admin/events", label: "Evenements" },
   { href: "/admin/referrals", label: "Parrainage" },
+  { href: "/admin/community", label: "Communaute" },
   { href: "/admin/analytics", label: "Analytics" }
 ];
 

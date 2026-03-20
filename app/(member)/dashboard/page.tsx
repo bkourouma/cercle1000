@@ -8,19 +8,21 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getDashboardState } from "@/lib/auth/user-service";
 import { listTransactions } from "@/lib/billing/transaction-service";
+import { getCommunityHighlights } from "@/lib/community/feed-service";
 import { offers } from "@/lib/mock-data";
 import { getMemberReferralDashboard } from "@/lib/referrals/dashboard-service";
 
 export default async function DashboardPage() {
   const session = await auth();
   const userId = session?.user?.id;
-  const [dashboard, transactions, referrals] = userId
+  const [dashboard, transactions, referrals, communityHighlights] = userId
     ? await Promise.all([
         getDashboardState(userId),
         listTransactions(userId),
-        getMemberReferralDashboard(userId)
+        getMemberReferralDashboard(userId),
+        getCommunityHighlights(3)
       ])
-    : [null, [], null];
+    : [null, [], null, []];
 
   return (
     <>
@@ -30,7 +32,7 @@ export default async function DashboardPage() {
           <h1>Votre tableau de bord premium</h1>
           <p className="muted">
             {dashboard?.name
-              ? `Bienvenue ${dashboard.name}. Retrouvez votre progression, votre profil et vos prochains contenus.`
+              ? `Bienvenue ${dashboard.name}. Retrouvez votre progression, votre profil, vos notifications et l'energie recente de la communaute.`
               : "Toutes vos informations essentielles sont regroupees ici avec une lecture plus nette et plus motivante."}
           </p>
         </div>
@@ -62,7 +64,7 @@ export default async function DashboardPage() {
               <div key={course.id}>
                 <strong>{course.title}</strong>
                 <p className="muted">
-                  {course.progressPercent}% de progression · Derniere lecon: {course.lessonTitle}
+                  {course.progressPercent}% de progression - Derniere lecon: {course.lessonTitle}
                 </p>
                 <div className="progress-track">
                   <span style={{ width: `${course.progressPercent}%` }} />
@@ -76,13 +78,21 @@ export default async function DashboardPage() {
         </Card>
 
         <Card>
-          <h2>Notifications recentes</h2>
+          <h2>Temps fort de la communaute</h2>
           <div className="feed-list">
-            {(dashboard?.notifications ?? []).map((item) => (
-              <div key={item.id} className="muted">
-                {item.type} - {item.status}
-              </div>
-            ))}
+            {communityHighlights.length ? (
+              communityHighlights.map((item) => (
+                <div key={item.id}>
+                  <strong>{item.title}</strong>
+                  <p className="muted">
+                    Par {item.authorLabel} - {item.replyCount} reponse(s)
+                  </p>
+                  <p className="muted">{item.topicNames.join(", ")}</p>
+                </div>
+              ))
+            ) : (
+              <p className="muted">Aucune discussion active a afficher.</p>
+            )}
           </div>
           <Button href="/communaute" variant="ghost">
             Aller a la communaute
@@ -90,7 +100,7 @@ export default async function DashboardPage() {
         </Card>
       </div>
 
-      <NotificationPanel />
+      <NotificationPanel items={dashboard?.notifications ?? []} />
 
       <Card variant="glass">
         <Badge variant="premium">Upsell</Badge>

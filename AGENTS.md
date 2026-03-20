@@ -7,6 +7,7 @@ Auto-generated from all feature plans. Last updated: 2026-03-20
 - PostgreSQL 16+ for application data; object storage for downloadable resources and generated certificate files (002-production-platform-core)
 - TypeScript 5.7+ on Node.js 22.12+ + Next.js App Router, React 19, Prisma ORM 6, Auth.js, Zod, existing notification services, Vitest, Playwright (003-referral-program)
 - PostgreSQL 16+ for referral, payment, reward, and audit records (003-referral-program)
+- PostgreSQL 16+ for community discussions, tags, moderation history, and notification references (004-member-community)
 
 - TypeScript 5.4+ on Node.js 22.12+ + Next.js App Router, React, Prisma ORM, Auth.js, PostgreSQL driver, payment provider SDK selected for card + Mobile Money coverage, transactional email provider SDK (001-cercle-platform-mvp)
 
@@ -27,10 +28,10 @@ npm test; npm run lint
 TypeScript 5.4+ on Node.js 22.12+: Follow standard conventions
 
 ## Recent Changes
+- 004-member-community: Added TypeScript 5.7+ on Node.js 22.12+ + Next.js App Router, React 19, Prisma ORM 6, Auth.js, Zod, existing notification services, Vitest, Playwright
 - 003-referral-program: Added TypeScript 5.7+ on Node.js 22.12+ + Next.js App Router, React 19, Prisma ORM 6, Auth.js, Zod, existing notification services, Vitest, Playwright
 - 002-production-platform-core: Added TypeScript 5.4+ on Node.js 22.12+ + Next.js App Router, React, Prisma ORM, Auth.js, PostgreSQL driver, password hashing library, payment provider SDK for card and Mobile Money, transactional email SDK, Vitest, Playwright
 
-- 001-cercle-platform-mvp: Added TypeScript 5.4+ on Node.js 22.12+ + Next.js App Router, React, Prisma ORM, Auth.js, PostgreSQL driver, payment provider SDK selected for card + Mobile Money coverage, transactional email provider SDK
 
 <!-- MANUAL ADDITIONS START -->
 <!-- MANUAL ADDITIONS END -->

@@ -13,6 +13,10 @@ export default async function AdminAnalyticsPage() {
       <Card variant="highlighted">
         <Badge variant="premium">Analytics</Badge>
         <h1>Analytics et activite</h1>
+        <p className="muted">
+          Les indicateurs melangent acquisition, revenus, progression d&apos;apprentissage et
+          maintenant sante communautaire.
+        </p>
       </Card>
       <div className="member-summary-grid">
         {Object.entries(metrics).map(([label, value]) => (

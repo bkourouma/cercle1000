@@ -86,37 +86,50 @@ enum ReferralAdjustmentTargetType {
   reward
 }
 
+enum CommunityVisibilityStatus {
+  published
+  hidden
+}
+
+enum CommunityModerationTargetType {
+  post
+  reply
+}
+
 model User {
-  id                     String                    @id @default(cuid())
-  email                  String                    @unique
-  passwordHash           String
-  status                 UserStatus                @default(pending_verification)
-  primaryRole            PrimaryRole               @default(member_free)
-  emailVerifiedAt        DateTime?
-  lastLoginAt            DateTime?
-  createdAt              DateTime                  @default(now())
-  updatedAt              DateTime                  @updatedAt
-  profile                Profile?
-  roleAssignments        RoleAssignment[]
-  sessions               Session[]
-  verificationTokens     VerificationToken[]
-  passwordResetTokens    PasswordResetToken[]
-  entitlements           Entitlement[]
-  payments               PaymentTransaction[]
-  couponRedemptions      CouponRedemption[]
-  eventRegistrations     EventRegistration[]
-  lessonProgress         LessonProgress[]
-  notifications          Notification[]
-  certificates           Certificate[]
-  favoriteResources      FavoriteResource[]
-  blogPosts              BlogPost[]                @relation("BlogPostAuthor")
-  referralProfile        ReferralProfile?
-  outboundReferrals      ReferralAttribution[]     @relation("ReferralReferrer")
-  inboundReferral        ReferralAttribution?      @relation("ReferralReferred")
-  referralRewardOutcomes ReferralRewardOutcome[]   @relation("ReferralRewardBeneficiary")
-  referralAdjustments    ReferralAdjustmentEvent[] @relation("ReferralAdjustmentActor")
-  createdReferralRules   ReferralRewardRule[]      @relation("ReferralRuleCreator")
-  updatedReferralRules   ReferralRewardRule[]      @relation("ReferralRuleUpdater")
+  id                         String                      @id @default(cuid())
+  email                      String                      @unique
+  passwordHash               String
+  status                     UserStatus                  @default(pending_verification)
+  primaryRole                PrimaryRole                 @default(member_free)
+  emailVerifiedAt            DateTime?
+  lastLoginAt                DateTime?
+  createdAt                  DateTime                    @default(now())
+  updatedAt                  DateTime                    @updatedAt
+  profile                    Profile?
+  roleAssignments            RoleAssignment[]
+  sessions                   Session[]
+  verificationTokens         VerificationToken[]
+  passwordResetTokens        PasswordResetToken[]
+  entitlements               Entitlement[]
+  payments                   PaymentTransaction[]
+  couponRedemptions          CouponRedemption[]
+  eventRegistrations         EventRegistration[]
+  lessonProgress             LessonProgress[]
+  notifications              Notification[]
+  certificates               Certificate[]
+  favoriteResources          FavoriteResource[]
+  blogPosts                  BlogPost[]                  @relation("BlogPostAuthor")
+  referralProfile            ReferralProfile?
+  outboundReferrals          ReferralAttribution[]       @relation("ReferralReferrer")
+  inboundReferral            ReferralAttribution?        @relation("ReferralReferred")
+  referralRewardOutcomes     ReferralRewardOutcome[]     @relation("ReferralRewardBeneficiary")
+  referralAdjustments        ReferralAdjustmentEvent[]   @relation("ReferralAdjustmentActor")
+  createdReferralRules       ReferralRewardRule[]        @relation("ReferralRuleCreator")
+  updatedReferralRules       ReferralRewardRule[]        @relation("ReferralRuleUpdater")
+  communityPosts             CommunityPost[]
+  communityReplies           CommunityReply[]
+  communityModerationActions CommunityModerationAction[]
 }
 
 model Session {
@@ -437,10 +450,81 @@ model Notification {
   type           String
   status         String
   payloadSummary String
+  actionUrl      String?
+  referenceType  String?
+  referenceId    String?
   sentAt         DateTime?
   readAt         DateTime?
   createdAt      DateTime  @default(now())
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CommunityTopic {
+  id          String               @id @default(cuid())
+  name        String
+  slug        String               @unique
+  description String?
+  status      ContentStatus        @default(published)
+  sortOrder   Int                  @default(0)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  postTopics  CommunityPostTopic[]
+}
+
+model CommunityPost {
+  id                String                      @id @default(cuid())
+  authorUserId      String
+  title             String
+  body              String
+  visibilityStatus  CommunityVisibilityStatus   @default(published)
+  publishedAt       DateTime                    @default(now())
+  lastActivityAt    DateTime                    @default(now())
+  createdAt         DateTime                    @default(now())
+  updatedAt         DateTime                    @updatedAt
+  author            User                        @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+  topicLinks        CommunityPostTopic[]
+  replies           CommunityReply[]
+  moderationActions CommunityModerationAction[]
+}
+
+model CommunityPostTopic {
+  id      String         @id @default(cuid())
+  postId  String
+  topicId String
+  post    CommunityPost  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  topic   CommunityTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, topicId])
+}
+
+model CommunityReply {
+  id                String                      @id @default(cuid())
+  postId            String
+  authorUserId      String
+  body              String
+  visibilityStatus  CommunityVisibilityStatus   @default(published)
+  publishedAt       DateTime                    @default(now())
+  createdAt         DateTime                    @default(now())
+  updatedAt         DateTime                    @updatedAt
+  post              CommunityPost               @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author            User                        @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+  moderationActions CommunityModerationAction[]
+}
+
+model CommunityModerationAction {
+  id            String                        @id @default(cuid())
+  targetType    CommunityModerationTargetType
+  postId        String?
+  replyId       String?
+  actionType    String
+  reason        String
+  actedByUserId String
+  createdAt     DateTime                      @default(now())
+  post          CommunityPost?                @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reply         CommunityReply?               @relation(fields: [replyId], references: [id], onDelete: Cascade)
+  actedByUser   User                          @relation(fields: [actedByUserId], references: [id], onDelete: Cascade)
+
+  @@index([targetType, createdAt])
 }
 
 model ReferralProfile {
