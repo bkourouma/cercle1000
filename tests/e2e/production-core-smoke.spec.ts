@@ -44,17 +44,20 @@ test("production core smoke validates auth admin billing and learning @smoke", a
   await signIn(adminPage, "admin@cercle1000.local", "Admin123!");
   await adminPage.waitForURL(/\/dashboard/, { timeout: 15_000 });
   await adminPage.goto("/admin/courses");
-  await expect(adminPage.getByRole("heading", { name: "Gestion pedagogique" })).toBeVisible({
+  await expect(adminPage.getByRole("heading", { name: "PDF et PowerPoint pedagogiques" })).toBeVisible({
     timeout: 15_000
   });
-  await adminPage.getByLabel("Titre").fill("Smoke Test Course");
+  await adminPage.getByLabel("Titre").fill("Smoke Test Support");
   await adminPage.getByLabel("Slug").fill(courseSlug);
-  await adminPage.getByLabel("Niveau").fill("intermediate");
-  await adminPage.getByLabel("Audience tags").fill("ops,manager");
-  await adminPage.getByLabel("Politique d'acces").fill("member");
-  await adminPage.getByLabel("Resume").fill("Validation smoke du noyau de production.");
-  await adminPage.getByRole("button", { name: "Enregistrer la formation" }).click();
-  await expect(adminPage.getByText("Smoke Test Course")).toBeVisible();
+  await adminPage.getByLabel("Lien du document").fill("https://cdn.example.com/smoke-test.pdf");
+  await adminPage.getByLabel("Date de publication").fill("2026-04-24T08:00:00.000Z");
+  await adminPage.getByLabel("Tags metiers").fill("ops,manager");
+  await adminPage.getByLabel("Tags thematiques").fill("smoke,formation");
+  await adminPage.getByLabel("Description").fill("Validation smoke du noyau de production.");
+  await adminPage.getByRole("button", { name: "Enregistrer le support" }).click();
+  await expect(adminPage.getByText("Smoke Test Support")).toBeVisible();
+  await adminPage.goto("/admin/curriculum");
+  await expect(adminPage.getByRole("heading", { name: "Gestion des cursus de formation" })).toBeVisible();
 
   await adminContext.close();
 });

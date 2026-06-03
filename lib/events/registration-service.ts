@@ -134,21 +134,21 @@ export async function registerForEvent(userId: string, eventId: string) {
   });
 
   if (!event) {
-    throw new NotFoundError("Event not found.");
+    throw new NotFoundError("Événement introuvable.");
   }
 
   if (!(await isEligibleForEvent(userId, event.accessPolicy))) {
-    throw new ForbiddenError("Premium access is required for this event.");
+    throw new ForbiddenError("Un accès premium est requis pour cet événement.");
   }
 
   if (!isRegistrationOpen(event)) {
-    throw new BadRequestError("Registrations are not open for this event.");
+    throw new BadRequestError("Les inscriptions ne sont pas ouvertes pour cet événement.");
   }
 
   const existing = event.registrations.find((registration) => registration.userId === userId);
 
   if (existing && ["confirmed", "waitlisted", "attended"].includes(existing.status)) {
-    throw new ConflictError("You already have an active registration for this event.");
+    throw new ConflictError("Vous avez déjà une inscription active pour cet événement.");
   }
 
   const confirmedCount = event.registrations.filter((registration) =>

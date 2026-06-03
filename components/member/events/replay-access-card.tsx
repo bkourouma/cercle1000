@@ -6,7 +6,7 @@ export function ReplayAccessCard(props: {
   replayUrl: string | null;
 }) {
   return (
-    <Card>
+    <Card className="member-event-detail__section">
       <h2>Replay</h2>
       {props.replayAvailable && props.replayUrl ? (
         <>
@@ -16,7 +16,7 @@ export function ReplayAccessCard(props: {
           </Button>
         </>
       ) : (
-        <p className="muted">Le replay sera visible ici des qu&apos;il sera publie pour les membres eligibles.</p>
+        <p className="muted">Le replay sera visible ici dès qu&apos;il sera publié pour les membres éligibles.</p>
       )}
     </Card>
   );

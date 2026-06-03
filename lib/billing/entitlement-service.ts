@@ -13,16 +13,22 @@ export async function listActiveEntitlements(userId: string) {
 }
 
 export async function hasActivePremiumEntitlement(userId: string) {
-  const count = await db.entitlement.count({
-    where: {
-      userId,
-      status: "active",
-      resourceScope: "membership",
-      OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }]
-    }
-  });
+  const [user, count] = await Promise.all([
+    db.user.findUnique({
+      where: { id: userId },
+      select: { primaryRole: true }
+    }),
+    db.entitlement.count({
+      where: {
+        userId,
+        status: "active",
+        resourceScope: "membership",
+        OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }]
+      }
+    })
+  ]);
 
-  return count > 0;
+  return user?.primaryRole === "admin" || user?.primaryRole === "member_premium" || count > 0;
 }
 
 export async function activateEntitlementsForPayment(providerReference: string) {

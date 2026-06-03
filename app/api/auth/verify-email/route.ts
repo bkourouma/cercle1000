@@ -11,7 +11,7 @@ export async function GET(request: Request) {
 
     if (!token) {
       return NextResponse.redirect(
-        new URL("/connexion?error=Lien+de+verification+invalide", request.url)
+        new URL(`/connexion?error=${encodeURIComponent("Lien de vérification invalide")}`, request.url)
       );
     }
 

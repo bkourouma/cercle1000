@@ -51,7 +51,7 @@ export async function updateUserAccess(userId: string, input: UpdateUserAccessIn
   });
 
   if (!existingUser) {
-    throw new NotFoundError("User not found.");
+    throw new NotFoundError("Utilisateur introuvable.");
   }
 
   const primaryRole =
@@ -88,7 +88,7 @@ export async function updateUserAccess(userId: string, input: UpdateUserAccessIn
     userId: actorUserId,
     channel: "in_app",
     type: "admin_user_access_updated",
-    payloadSummary: `Acces mis a jour pour ${updatedUser.email}`
+    payloadSummary: `Accès mis à jour pour ${updatedUser.email}`
   });
 
   return {

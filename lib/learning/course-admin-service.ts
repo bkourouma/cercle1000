@@ -34,7 +34,7 @@ export async function upsertAdminCourse(input: CourseAdminInput, actorUserId: st
     userId: actorUserId,
     channel: "in_app",
     type: "admin_course_saved",
-    payloadSummary: `Formation enregistree: ${course.title}`
+    payloadSummary: `Formation enregistrée: ${course.title}`
   });
 
   return course;

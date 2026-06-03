@@ -17,19 +17,36 @@ type BillingSummaryProps = {
 export function BillingSummary({ latestTransaction, referralSummary }: BillingSummaryProps) {
   return (
     <Card>
-      <Badge variant="premium">Paiement</Badge>
-      <h2>Derniere transaction</h2>
-      <p className="muted">
-        {latestTransaction
-          ? `${latestTransaction.amount} ${latestTransaction.currency} - ${latestTransaction.status}`
-          : "Aucune transaction enregistree pour le moment."}
-      </p>
+      <div className="panel-header">
+        <Badge dot variant="premium">
+          Paiement
+        </Badge>
+        <h2>Dernière transaction</h2>
+      </div>
+
+      <div className="member-summary-grid member-summary-grid--compact">
+        <div className="metric-tile">
+          <span className="muted">Montant</span>
+          <strong>{latestTransaction ? `${latestTransaction.amount} ${latestTransaction.currency}` : "--"}</strong>
+        </div>
+        <div className="metric-tile">
+          <span className="muted">Statut</span>
+          <strong>{latestTransaction?.status ?? "Aucune transaction"}</strong>
+        </div>
+        <div className="metric-tile">
+          <span className="muted">Code parrainage</span>
+          <strong>{referralSummary?.referralCode ?? "--"}</strong>
+        </div>
+      </div>
+
       {referralSummary ? (
         <p className="muted">
-          Code parrainage {referralSummary.referralCode} - {referralSummary.qualifiedCount} filleul(s)
-          qualifie(s), {referralSummary.rewardedCount} recompense(s) accordee(s).
+          {referralSummary.qualifiedCount} filleul(s) qualifié(s), {referralSummary.rewardedCount} récompense(s)
+          accordée(s).
         </p>
-      ) : null}
+      ) : (
+        <p className="muted">Aucune transaction enregistrée pour le moment.</p>
+      )}
     </Card>
   );
 }

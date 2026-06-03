@@ -33,7 +33,7 @@ export function CommunityFeed() {
     <div className="section-stack">
       <div className="button-row" style={{ justifyContent: "space-between", alignItems: "center" }}>
         <div className="tab-list">
-          {["Tout", "Questions", "Retours", "Opportunites"].map((item) => (
+          {["Tout", "Questions", "Retours", "Opportunités"].map((item) => (
             <button
               key={item}
               className={filter === item ? "tab-button is-active" : "tab-button"}
@@ -80,7 +80,7 @@ export function CommunityFeed() {
               <p className="muted">{post.content}</p>
               <div className="button-row">
                 <Button variant="ghost" size="sm">
-                  Repondre
+                  Répondre
                 </Button>
                 <Button variant="ghost" size="sm">
                   Enregistrer

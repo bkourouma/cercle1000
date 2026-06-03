@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
 
 import {
@@ -26,8 +27,11 @@ type RevealProps = {
 };
 
 export function Reveal({ children, className, variant = "fadeInUp" }: RevealProps) {
+  const shouldReduceMotion = useReducedMotion();
+
   return (
     <motion.div
+      animate={shouldReduceMotion ? "visible" : undefined}
       className={className}
       initial="hidden"
       variants={variantsMap[variant]}

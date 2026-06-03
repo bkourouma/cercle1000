@@ -17,17 +17,17 @@ export default async function VerificationPage({ searchParams }: VerificationPag
     <SectionWrapper>
       <Card variant="glass">
         <div className="section-stack">
-          <span className="eyebrow">Verification requise</span>
+        <span className="eyebrow">Vérification requise</span>
           <h1>Activez votre compte</h1>
           <p className="muted">
-            Un lien de verification a ete genere pour {email || "votre adresse email"}.
+          Un lien de vérification a été généré pour {email || "votre adresse e-mail"}.
           </p>
           <p className="muted">
-            En local, vous pouvez terminer la verification directement depuis ce lien.
+          En local, vous pouvez terminer la vérification directement depuis ce lien.
           </p>
-          {verificationUrl ? <Button href={verificationUrl}>Verifier mon compte</Button> : null}
+        {verificationUrl ? <Button href={verificationUrl}>Vérifier mon compte</Button> : null}
           <p className="muted">
-            Une fois le compte active, <Link href="/connexion">connectez-vous ici</Link>.
+            Une fois le compte activé, <Link href="/connexion">connectez-vous ici</Link>.
           </p>
         </div>
       </Card>

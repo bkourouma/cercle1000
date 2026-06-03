@@ -12,11 +12,11 @@ export function CommunityMetrics(props: {
   return (
     <div className="member-summary-grid">
       <Card>
-        <span className="muted">Posts</span>
+        <span className="muted">Publications</span>
         <strong className="metric-value">{props.metrics.postCount}</strong>
       </Card>
       <Card>
-        <span className="muted">Reponses</span>
+        <span className="muted">Réponses</span>
         <strong className="metric-value">{props.metrics.replyCount}</strong>
       </Card>
       <Card>
@@ -24,11 +24,11 @@ export function CommunityMetrics(props: {
         <strong className="metric-value">{props.metrics.activeContributors}</strong>
       </Card>
       <Card>
-        <span className="muted">Moderations</span>
+        <span className="muted">Modérations</span>
         <strong className="metric-value">{props.metrics.moderationActions}</strong>
       </Card>
       <Card>
-        <span className="muted">Elements masques</span>
+        <span className="muted">Éléments masqués</span>
         <strong className="metric-value">{props.metrics.hiddenItems}</strong>
       </Card>
     </div>

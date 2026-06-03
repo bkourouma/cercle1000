@@ -1,4 +1,8 @@
 import { hasActivePremiumEntitlement } from "@/lib/billing/entitlement-service";
+import {
+  isTrainingSupportResourceType,
+  trainingSupportResourceTypes
+} from "@/lib/content/training-support-types";
 import { db } from "@/lib/db";
 import { getUnlockState } from "@/lib/learning/unlock-service";
 
@@ -26,6 +30,12 @@ export async function listCourses(userId: string) {
           include: {
             lessons: {
               where: { status: "published" },
+              include: {
+                resources: {
+                  where: { status: "published" },
+                  orderBy: [{ title: "asc" }]
+                }
+              },
               orderBy: [{ orderIndex: "asc" }]
             }
           },
@@ -67,6 +77,12 @@ export async function getCourseBySlug(userId: string, courseSlug: string) {
         include: {
           lessons: {
             where: { status: "published" },
+            include: {
+              resources: {
+                where: { status: "published" },
+                orderBy: [{ title: "asc" }]
+              }
+            },
             orderBy: [{ orderIndex: "asc" }]
           }
         },
@@ -119,7 +135,12 @@ export async function getCourseBySlug(userId: string, courseSlug: string) {
 export async function listLibraryResources(userId: string) {
   const hasPremium = await hasActivePremiumEntitlement(userId);
   const resources = await db.resource.findMany({
-    where: { status: "published" },
+    where: {
+      resourceType: {
+        notIn: [...trainingSupportResourceTypes]
+      },
+      status: "published"
+    },
     orderBy: [{ title: "asc" }]
   });
 
@@ -128,8 +149,35 @@ export async function listLibraryResources(userId: string) {
     .map((resource) => ({
       accessPolicy: resource.accessPolicy,
       assetUrl: resource.assetUrl,
+      deliveryMode: resource.deliveryMode,
+      description: resource.description,
+      format: resource.format,
       id: resource.id,
       resourceType: resource.resourceType,
+      slug: resource.slug,
       title: resource.title
     }));
+}
+
+export async function getLibraryResourceBySlug(userId: string, resourceSlug: string) {
+  const [resource, hasPremium] = await Promise.all([
+    db.resource.findUnique({
+      where: { slug: resourceSlug }
+    }),
+    hasActivePremiumEntitlement(userId)
+  ]);
+
+  if (!resource || resource.status !== "published") {
+    return null;
+  }
+
+  if (isTrainingSupportResourceType(resource.resourceType)) {
+    return null;
+  }
+
+  if (resource.accessPolicy === "premium" && !hasPremium) {
+    return null;
+  }
+
+  return resource;
 }

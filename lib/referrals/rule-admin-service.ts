@@ -25,6 +25,16 @@ export async function upsertReferralRule(input: ReferralRuleInput, actorUserId: 
   );
 }
 
+export async function deleteReferralRule(ruleId: string) {
+  const existing = await ruleRepository.findById(ruleId);
+
+  if (!existing) {
+    throw new Error("Referral rule not found.");
+  }
+
+  return ruleRepository.deleteRule(ruleId);
+}
+
 export async function updateReferralRule(
   ruleId: string,
   input: ReferralRuleUpdateInput,

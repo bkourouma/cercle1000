@@ -24,7 +24,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
   const params = (await searchParams) ?? {};
   const checkoutMessage =
     typeof params.checkout === "string"
-      ? "Session de paiement creee. Confirmez-la depuis l'historique sandbox."
+      ? "Session de paiement créée. Confirmez-la depuis l'historique sandbox."
       : undefined;
 
   async function checkoutAction(formData: FormData) {
@@ -43,14 +43,14 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
     <>
       <Card variant="highlighted">
         <Badge variant="premium">Offres membre</Badge>
-        <h1>Debloquez les avantages premium</h1>
+        <h1>Débloquez les avantages premium</h1>
         <p className="muted">
-          Choisissez une offre, creez une transaction persistante, puis confirmez-la dans le flux sandbox.
+          Choisissez une offre, créez une transaction persistante, puis confirmez-la dans le flux sandbox.
         </p>
         {inboundReferral ? (
           <p className="muted">
-            Votre compte a ete parraine. Le premier achat confirme qualifie votre parrainage et vos
-            avantages associes.
+            Votre compte a été parrainé. Le premier achat confirmé qualifie votre parrainage et vos
+            avantages associés.
           </p>
         ) : null}
         {checkoutMessage ? <p>{checkoutMessage}</p> : null}

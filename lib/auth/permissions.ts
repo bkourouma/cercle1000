@@ -1,7 +1,16 @@
-export type AppRole = "visitor" | "member_free" | "member_premium" | "admin" | "ambassador";
+export type AppRole =
+  | "visitor"
+  | "subscriber"
+  | "candidate"
+  | "member_free"
+  | "member_premium"
+  | "admin"
+  | "ambassador";
 
 const roleRank: Record<AppRole, number> = {
   visitor: 0,
+  subscriber: 0,
+  candidate: 0,
   member_free: 1,
   member_premium: 2,
   ambassador: 2,

@@ -101,7 +101,7 @@ export async function sendEmailVerificationNotification(
 ) {
   return queueNotification({
     channel: "email",
-    payloadSummary: `Lien de verification envoye a ${email}: ${verificationUrl}`,
+    payloadSummary: `Lien de vérification envoyé à ${email}: ${verificationUrl}`,
     type: "email_verification",
     userId
   });
@@ -110,7 +110,7 @@ export async function sendEmailVerificationNotification(
 export async function sendWelcomeNotification(userId: string, email: string) {
   return queueNotification({
     channel: "email",
-    payloadSummary: `Bienvenue envoye a ${email}`,
+    payloadSummary: `Bienvenue envoyé à ${email}`,
     type: "welcome",
     userId
   });
@@ -119,7 +119,7 @@ export async function sendWelcomeNotification(userId: string, email: string) {
 export async function sendPasswordResetNotification(userId: string, email: string, resetUrl: string) {
   return queueNotification({
     channel: "email",
-    payloadSummary: `Lien de reinitialisation envoye a ${email}: ${resetUrl}`,
+    payloadSummary: `Lien de réinitialisation envoyé à ${email}: ${resetUrl}`,
     type: "password_reset",
     userId
   });
@@ -133,7 +133,7 @@ export async function sendPaymentStatusNotification(input: {
   status: "cancelled" | "confirmed" | "failed" | "refunded";
   userId: string;
 }) {
-  const receiptLabel = input.receiptUrl ? ` Recu: ${input.receiptUrl}` : "";
+  const receiptLabel = input.receiptUrl ? ` Reçu: ${input.receiptUrl}` : "";
 
   return queueNotification({
     channel: "email",
@@ -152,7 +152,7 @@ export async function sendReferralMilestoneNotification(input: {
 
   return queueNotification({
     channel: "email",
-    payloadSummary: `Mise a jour du parrainage: ${input.milestone}.${suffix}`,
+    payloadSummary: `Mise à jour du parrainage: ${input.milestone}.${suffix}`,
     type: `referral_${input.milestone}`,
     userId: input.userId
   });
@@ -166,7 +166,7 @@ export async function sendCertificateIssuedNotification(input: {
 }) {
   return queueNotification({
     channel: "email",
-    payloadSummary: `Certificat emis pour ${input.courseTitle}. Reference ${input.certificateNumber}. Telechargement: ${input.pdfAssetUrl}`,
+    payloadSummary: `Certificat émis pour ${input.courseTitle}. Référence ${input.certificateNumber}. Téléchargement: ${input.pdfAssetUrl}`,
     type: "certificate_issued",
     userId: input.userId
   });

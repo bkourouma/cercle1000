@@ -14,13 +14,21 @@ export async function listManagedContent() {
 
   return [
     ...siteContent.map((item) => ({
+      audienceScope: item.audienceScope,
       id: item.id,
+      slug: item.slug,
+      sortOrder: item.sortOrder,
+      source: "site" as const,
       title: item.title,
       type: item.contentType,
       status: item.status
     })),
     ...blogPosts.map((item) => ({
+      audienceScope: "free",
       id: item.id,
+      slug: item.slug,
+      sortOrder: null,
+      source: "blog" as const,
       title: item.title,
       type: "blog",
       status: item.status
@@ -54,7 +62,7 @@ export async function upsertSiteContent(input: SiteContentAdminInput, actorUserI
     userId: actorUserId,
     channel: "in_app",
     type: "admin_content_saved",
-    payloadSummary: `Contenu enregistre: ${content.title}`
+    payloadSummary: `Contenu enregistré : ${content.title}`
   });
 
   return content;

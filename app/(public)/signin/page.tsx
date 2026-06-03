@@ -4,6 +4,8 @@ import { AuthError } from "next-auth";
 
 import { signIn } from "@/auth";
 import { AuthForm } from "@/components/auth/auth-form";
+import { getDefaultRouteForRole } from "@/lib/auth/navigation";
+import { userRepository } from "@/lib/auth/user-repository";
 
 type SignInPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -17,7 +19,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
       : typeof params.error === "string"
         ? params.error
         : typeof params.verified === "string"
-          ? "Votre compte est verifie. Vous pouvez maintenant vous connecter."
+          ? "Votre compte est vérifié. Vous pouvez maintenant vous connecter."
           : undefined;
 
   async function signInAction(formData: FormData) {
@@ -30,15 +32,19 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
       await signIn("credentials", {
         email,
         password,
+        redirect: false,
         redirectTo: "/dashboard"
       });
     } catch (error) {
       if (error instanceof AuthError) {
-        redirect("/connexion?error=Identifiants invalides ou compte non verifie");
+        redirect("/connexion?error=Identifiants invalides ou compte non vérifié");
       }
 
       throw error;
     }
+
+    const user = await userRepository.findByEmail(email);
+    redirect(getDefaultRouteForRole(user?.primaryRole));
   }
 
   return (
@@ -46,11 +52,11 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
       action={signInAction}
       bottomLink={
         <p className="muted">
-          <Link href="/mot-de-passe-oublie">Mot de passe oublie</Link> ·{" "}
-          <Link href="/inscription">Creer un compte</Link>
+          <Link href="/mot-de-passe-oublie">Mot de passe oublié</Link> ·{" "}
+            <Link href="/inscription">Créer un compte</Link>
         </p>
       }
-      description="Connectez-vous pour retrouver vos cours, vos ressources, vos evenements et vos offres."
+      description="Connectez-vous pour retrouver vos formations, vos ressources, votre communauté et votre progression."
       fields={[
         { name: "email", label: "Email", type: "email" },
         { name: "password", label: "Mot de passe", type: "password" }

@@ -22,10 +22,10 @@ export function PageHeader({
     <SectionWrapper bg="darker" className="page-header">
       <div className="page-header__panel">
         {breadcrumb ? <div className="page-header__breadcrumbs">{breadcrumb}</div> : null}
-        {badge ? <Badge variant="premium">{badge}</Badge> : null}
+        {badge ? <Badge dot variant="premium">{badge}</Badge> : null}
         <h1 className="page-header__title">{title}</h1>
         <p className="page-header__subtitle">{subtitle}</p>
-        {actions}
+        {actions ? <div className="page-header__actions">{actions}</div> : null}
       </div>
     </SectionWrapper>
   );

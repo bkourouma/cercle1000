@@ -5,7 +5,9 @@ import { registerSchema } from "@/lib/validation/auth";
 export async function POST(request: Request) {
   return withRouteHandler(async () => {
     const payload = await parseJson(request, registerSchema);
-    const user = await registerUser(payload);
+    const user = await registerUser(payload, {
+      baseUrl: new URL(request.url).origin
+    });
     return jsonResponse(user, { status: 201 });
   });
 }

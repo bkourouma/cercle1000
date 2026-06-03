@@ -8,7 +8,9 @@ const adminPrefixes = ["/admin"];
 const memberPrefixes = [
   "/dashboard",
   "/courses",
+  "/formations",
   "/mes-cours",
+  "/ressources",
   "/library",
   "/billing",
   "/certificates",
@@ -50,6 +52,10 @@ export default auth((request) => {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
+  if (pathname.startsWith("/api/me") && !hasMinimumRole(role, "member_free")) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   return NextResponse.next();
 });
 
@@ -60,7 +66,9 @@ export const config = {
     "/admin/:path*",
     "/dashboard/:path*",
     "/courses/:path*",
+    "/formations/:path*",
     "/mes-cours/:path*",
+    "/ressources/:path*",
     "/library/:path*",
     "/billing/:path*",
     "/certificates/:path*",

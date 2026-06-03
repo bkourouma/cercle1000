@@ -1,5 +1,5 @@
 export const siteStats = [
-  { label: "Membres vises", value: "1 000" },
+  { label: "Membres visés", value: "1 000" },
   { label: "Parcours MVP", value: "3 niveaux" },
   { label: "Formats", value: "Cours, ateliers, ressources" }
 ];
@@ -7,7 +7,7 @@ export const siteStats = [
 export const offers = [
   {
     id: "offer-free",
-    name: "Acces Decouverte",
+    name: "Accès Découverte",
     offerType: "free",
     priceAmount: 0,
     priceCurrency: "XOF",
@@ -19,14 +19,14 @@ export const offers = [
     offerType: "subscription_monthly",
     priceAmount: 15000,
     priceCurrency: "XOF",
-    description: "Cours premium, ressources telechargeables et ateliers inclus."
+    description: "Cours premium, ressources téléchargeables et ateliers inclus."
   }
 ];
 
 export const courses = [
   {
     id: "course-discovery",
-    title: "IA Decouverte",
+    title: "IA Découverte",
     slug: "ia-decouverte",
     level: "discovery",
     accessPolicy: "free",
@@ -35,11 +35,11 @@ export const courses = [
     modules: [
       {
         id: "mod-1",
-        title: "Comprendre l'IA appliquee",
+        title: "Comprendre l'IA appliquée",
         unlockPolicy: "immediate",
         lessons: [
           { id: "lesson-1", title: "Pourquoi l'IA maintenant", status: "available", isFreePreview: true },
-          { id: "lesson-2", title: "Cas d'usage metiers", status: "locked", isFreePreview: false }
+          { id: "lesson-2", title: "Cas d'usage métiers", status: "locked", isFreePreview: false }
         ]
       }
     ]
@@ -84,7 +84,7 @@ export const transactions = [
 export const events = [
   {
     id: "event-1",
-    title: "Masterclass Productivite IA",
+    title: "Masterclass Productivité IA",
     eventType: "masterclass",
     startsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
     capacity: 100,

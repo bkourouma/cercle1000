@@ -8,6 +8,12 @@ import { getAdminCommunityReport } from "@/lib/community/admin-reporting-service
 import { moderationActionSchema } from "@/lib/validation/community";
 import { moderateCommunityItem } from "@/lib/community/moderation-service";
 
+function getFallbackModerationReason(actionType: string) {
+  return actionType === "restore"
+    ? "Restauration depuis la file de moderation."
+    : "Masquage depuis la file de moderation.";
+}
+
 export default async function AdminCommunityPage() {
   await requireSession("admin");
   const report = await getAdminCommunityReport();
@@ -18,9 +24,12 @@ export default async function AdminCommunityPage() {
     const session = await requireSession("admin");
     const targetId = String(formData.get("targetId") ?? "");
     const targetTypeValue = String(formData.get("targetType") ?? "");
+    const actionType = String(formData.get("actionType") ?? "");
+    const reason =
+      String(formData.get("reason") ?? "").trim() || getFallbackModerationReason(actionType);
     const payload = moderationActionSchema.parse({
-      actionType: String(formData.get("actionType") ?? ""),
-      reason: String(formData.get("reason") ?? "")
+      actionType,
+      reason
     });
 
     if (targetTypeValue !== "post" && targetTypeValue !== "reply") {
@@ -36,20 +45,20 @@ export default async function AdminCommunityPage() {
     });
 
     revalidatePath("/admin/community");
-    revalidatePath("/admin/analytics");
+    revalidatePath("/admin");
     revalidatePath("/communaute");
     revalidatePath("/dashboard");
     revalidatePath("/notifications");
   }
 
   return (
-    <div className="content-stack">
+    <div className="content-stack admin-community-page">
       <Card variant="highlighted">
-        <Badge variant="premium">Operations communaute</Badge>
-        <h1>Moderer et suivre la sante du feed</h1>
+        <Badge variant="premium">Opérations communauté</Badge>
+        <h1>Modérer et suivre la santé du fil</h1>
         <p className="muted">
-          Cette vue reunit les volumes d&apos;activite, les contributions masques et les actions
-          de moderation utiles a l&apos;equipe admin.
+          Cette vue réunit les volumes d&apos;activité, les contributions masquées et les actions
+          de modération utiles à l&apos;équipe d&apos;administration.
         </p>
       </Card>
 

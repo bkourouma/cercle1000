@@ -8,6 +8,7 @@ import {
   hashPassword,
   verifyPassword
 } from "@/lib/auth/password-service";
+import { buildAbsoluteUrl } from "@/lib/request-origin";
 import { tokenRepository } from "@/lib/auth/token-repository";
 import { userRepository } from "@/lib/auth/user-repository";
 import { sendEmailVerification } from "@/lib/notifications/email-verification";
@@ -23,6 +24,10 @@ import { profileSchema } from "@/lib/validation/profile";
 
 const EMAIL_VERIFICATION_WINDOW_MS = 48 * 60 * 60 * 1000;
 const PASSWORD_RESET_WINDOW_MS = 2 * 60 * 60 * 1000;
+
+type UrlOptions = {
+  baseUrl?: string;
+};
 
 function buildUserName(profile?: { firstName: string; lastName: string } | null) {
   if (!profile) {
@@ -51,7 +56,11 @@ function mapUserSummary(user: {
   };
 }
 
-export async function registerUser(input: RegisterInput) {
+function resolveBaseUrl(baseUrl?: string) {
+  return baseUrl ?? getEnv().APP_BASE_URL;
+}
+
+export async function registerUser(input: RegisterInput, options: UrlOptions = {}) {
   const existingUser = await userRepository.findByEmail(input.email);
 
   if (existingUser) {
@@ -86,7 +95,10 @@ export async function registerUser(input: RegisterInput) {
     expiresAt: new Date(Date.now() + EMAIL_VERIFICATION_WINDOW_MS)
   });
 
-  const verificationUrl = `${getEnv().APP_BASE_URL}/api/auth/verify-email?token=${rawToken}`;
+  const verificationUrl = buildAbsoluteUrl(
+    resolveBaseUrl(options.baseUrl),
+    `/api/auth/verify-email?token=${encodeURIComponent(rawToken)}`
+  );
 
   await Promise.all([
     sendEmailVerification(user.id, user.email, verificationUrl),
@@ -120,14 +132,17 @@ export async function authenticateCredentials(input: LoginInput) {
   }
 
   if (user.status !== "active" || !user.emailVerifiedAt) {
-    throw new UnauthorizedError("Your account must be verified before signing in.");
+    throw new UnauthorizedError("Votre compte doit être vérifié avant la connexion.");
   }
 
   const updatedUser = await userRepository.updateLastLogin(user.id, new Date());
   return mapUserSummary(updatedUser);
 }
 
-export async function createPasswordResetRequest(input: PasswordResetRequestInput) {
+export async function createPasswordResetRequest(
+  input: PasswordResetRequestInput,
+  options: UrlOptions = {}
+) {
   const user = await userRepository.findByEmail(input.email);
 
   if (!user) {
@@ -142,7 +157,10 @@ export async function createPasswordResetRequest(input: PasswordResetRequestInpu
     expiresAt: new Date(Date.now() + PASSWORD_RESET_WINDOW_MS)
   });
 
-  const resetUrl = `${getEnv().APP_BASE_URL}/mot-de-passe-oublie?token=${rawToken}`;
+  const resetUrl = buildAbsoluteUrl(
+    resolveBaseUrl(options.baseUrl),
+    `/mot-de-passe-oublie?token=${encodeURIComponent(rawToken)}`
+  );
   await sendPasswordResetNotification(user.id, user.email, resetUrl);
 
   return {
@@ -173,7 +191,7 @@ export async function verifyEmailAddress(token: string) {
   );
 
   if (!verificationToken) {
-    throw new UnauthorizedError("This verification link is invalid or expired.");
+    throw new UnauthorizedError("Ce lien de vérification est invalide ou expiré.");
   }
 
   const user = await userRepository.markEmailVerified(verificationToken.userId, new Date());

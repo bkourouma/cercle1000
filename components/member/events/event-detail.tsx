@@ -28,8 +28,8 @@ export function EventDetail(props: {
   };
 }) {
   return (
-    <div className="content-stack">
-      <Card variant="highlighted">
+    <div className="content-stack member-event-detail">
+      <Card className="member-event-detail__hero" variant="highlighted">
         <div className="button-row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
           <div className="section-stack" style={{ gap: "0.5rem" }}>
             <Badge variant="warning">{props.item.eventType}</Badge>
@@ -43,18 +43,18 @@ export function EventDetail(props: {
         </div>
         {props.item.registrationStatus ? (
           <p className="muted">
-            Votre statut actuel: {getEventRegistrationLabel(props.item.registrationStatus as never)}
+            Votre statut actuel : {getEventRegistrationLabel(props.item.registrationStatus as never)}
           </p>
         ) : null}
       </Card>
 
-      <Card>
+      <Card className="member-event-detail__section">
         <h2>Description</h2>
         <p className="muted">{props.item.description}</p>
       </Card>
 
       <div className="two-column">
-        <Card>
+        <Card className="member-event-detail__section">
           <h2>Agenda</h2>
           <div className="feed-list">
             {props.item.agendaItems.length ? (
@@ -62,19 +62,19 @@ export function EventDetail(props: {
                 <div key={agendaItem.id}>
                   <strong>{agendaItem.title}</strong>
                   <p className="muted">
-                    {agendaItem.startsAt ? new Date(agendaItem.startsAt).toLocaleString("fr-FR") : "Horaire a confirmer"}
+                    {agendaItem.startsAt ? new Date(agendaItem.startsAt).toLocaleString("fr-FR") : "Horaire à confirmer"}
                     {agendaItem.endsAt ? ` - ${new Date(agendaItem.endsAt).toLocaleString("fr-FR")}` : ""}
                   </p>
                   {agendaItem.description ? <p className="muted">{agendaItem.description}</p> : null}
                 </div>
               ))
             ) : (
-              <p className="muted">Agenda detaille a venir.</p>
+              <p className="muted">Agenda détaillé à venir.</p>
             )}
           </div>
         </Card>
 
-        <Card>
+        <Card className="member-event-detail__section">
           <h2>Intervenantes</h2>
           <div className="feed-list">
             {props.item.speakers.length ? (
@@ -86,7 +86,7 @@ export function EventDetail(props: {
                 </div>
               ))
             ) : (
-              <p className="muted">Intervenantes annoncees prochainement.</p>
+              <p className="muted">Intervenantes annoncées prochainement.</p>
             )}
           </div>
         </Card>

@@ -1,3 +1,5 @@
+import { getNewsletterMetrics } from "@/lib/newsletter/service";
+
 export async function getAdminMetrics() {
   const { db } = await import("@/lib/db");
 
@@ -20,7 +22,11 @@ export async function getAdminMetrics() {
     communityContributors,
     confirmedEventRegistrations,
     waitlistedEventRegistrations,
-    publishedReplays
+    publishedReplays,
+    pendingApplications,
+    approvedMembers,
+    newsletterMetrics,
+    videos
   ] =
     await Promise.all([
       db.user.count(),
@@ -86,7 +92,15 @@ export async function getAdminMetrics() {
             not: null
           }
         }
-      })
+      }),
+      db.application.count({
+        where: { status: "pending" }
+      }),
+      db.user.count({
+        where: { memberStatus: "approved" }
+      }),
+      getNewsletterMetrics(),
+      db.video.count()
     ]);
 
   return {
@@ -107,6 +121,11 @@ export async function getAdminMetrics() {
     communityContributors,
     confirmedEventRegistrations,
     waitlistedEventRegistrations,
-    publishedReplays
+    publishedReplays,
+    pendingApplications,
+    approvedMembers,
+    newsletterSubscribers: newsletterMetrics.total,
+    confirmedNewsletterSubscribers: newsletterMetrics.confirmed,
+    videos
   };
 }

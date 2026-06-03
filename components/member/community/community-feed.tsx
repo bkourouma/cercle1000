@@ -1,3 +1,6 @@
+import { MessageCircle, Share2, ThumbsUp } from "lucide-react";
+
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,43 +28,66 @@ export function CommunityFeed(props: {
   }>;
 }) {
   return (
-    <div className="feed-list">
+    <div className="feed-list community-feed-list">
       {props.items.length ? (
         props.items.map((item) => (
-          <Card key={item.id} variant={props.activePostId === item.id ? "bordered" : "default"}>
-            <div className="section-stack" style={{ gap: "0.75rem" }}>
-              <div className="button-row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
-                <div>
-                  <strong>{item.title}</strong>
-                  <p className="muted">Par {item.authorLabel}</p>
-                  {item.lastActivityAt ? (
-                    <p className="muted">
-                      Derniere activite {new Date(item.lastActivityAt).toLocaleString("fr-FR")}
-                    </p>
-                  ) : null}
+          <div className="community-feed-anchor" id={`discussion-${item.id}`} key={item.id}>
+            <Card variant={props.activePostId === item.id ? "bordered" : "default"}>
+              <div className="section-stack" style={{ gap: "0.9rem" }}>
+                <div className="feed-item__header">
+                  <Avatar fallback={item.authorLabel} size="md" status="online" />
+                  <div className="feed-item__meta">
+                    <strong>{item.authorLabel}</strong>
+                    <span className="muted">
+                      {item.lastActivityAt
+                        ? `Derniere activite ${new Date(item.lastActivityAt).toLocaleString("fr-FR")}`
+                        : "Discussion recente"}
+                    </span>
+                  </div>
                 </div>
-                <div className="button-row">
+
+                <div className="community-feed__topics">
                   {item.topics.map((topic) => (
-                    <Badge key={topic.id} variant="new">
+                    <Badge key={topic.id} variant="level">
                       {topic.name}
                     </Badge>
                   ))}
                 </div>
+
+                <div>
+                  <strong>{item.title}</strong>
+                  <p className="muted">{item.body}</p>
+                </div>
+
+                <div className="feed-list">
+                  {item.latestReplies.slice(-2).map((reply) => (
+                    <div key={reply.id} className="quote-card">
+                      <strong>{reply.authorLabel}</strong>
+                      <p className="muted">{reply.body}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="community-feed__actions">
+                  <span>
+                    <ThumbsUp size={16} />
+                    Utile
+                  </span>
+                  <span>
+                    <MessageCircle size={16} />
+                    {item.replyCount} reponse(s)
+                  </span>
+                  <span>
+                    <Share2 size={16} />
+                    Partager
+                  </span>
+                  <Button href={`/communaute?post=${item.id}#discussion-${item.id}`} size="sm" variant="ghost">
+                    Voir et repondre
+                  </Button>
+                </div>
               </div>
-              <p className="muted">{item.body}</p>
-              <div className="feed-list">
-                {item.latestReplies.slice(-2).map((reply) => (
-                  <div key={reply.id} className="quote-card">
-                    <strong>{reply.authorLabel}</strong>
-                    <p className="muted">{reply.body}</p>
-                  </div>
-                ))}
-              </div>
-              <Button href={`/communaute?post=${item.id}`} size="sm" variant="ghost">
-                Voir et repondre ({item.replyCount})
-              </Button>
-            </div>
-          </Card>
+            </Card>
+          </div>
         ))
       ) : (
         <Card>

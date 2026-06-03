@@ -11,7 +11,7 @@ export function RewardHistory(props: {
 }) {
   return (
     <Card>
-      <h2>Historique des recompenses</h2>
+      <h2>Historique des récompenses</h2>
       <div className="feed-list">
         {props.items.length ? (
           props.items.map((item) => (
@@ -19,12 +19,12 @@ export function RewardHistory(props: {
               <strong>{item.rewardLabel}</strong>
               <p className="muted">{item.audience}</p>
               <p className="muted">
-                {item.status} - {item.statusReason ?? "Sans precision supplementaire"}
+                {item.status} - {item.statusReason ?? "Sans précision supplémentaire"}
               </p>
             </div>
           ))
         ) : (
-          <p className="muted">Aucune recompense de parrainage pour le moment.</p>
+          <p className="muted">Aucune récompense de parrainage pour le moment.</p>
         )}
       </div>
     </Card>

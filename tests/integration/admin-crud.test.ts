@@ -7,6 +7,9 @@ const mockDb = {
   entitlement: {
     create: vi.fn()
   },
+  resource: {
+    upsert: vi.fn()
+  },
   user: {
     findUnique: vi.fn(),
     findMany: vi.fn(),
@@ -55,29 +58,31 @@ describe("admin CRUD services", () => {
     expect(mockQueueNotification).toHaveBeenCalledOnce();
   });
 
-  it("upserts a course record for the admin back-office", async () => {
-    const { upsertAdminCourse } = await import("@/lib/learning/course-admin-service");
+  it("upserts a training support record for the admin back-office", async () => {
+    const { upsertTrainingSupport } = await import("@/lib/content/training-support-admin-service");
 
-    mockDb.course.upsert.mockResolvedValue({
-      id: "course-1",
-      slug: "ia-foundations",
-      title: "IA Foundations"
+    mockDb.resource.upsert.mockResolvedValue({
+      id: "resource-1",
+      slug: "support-ia-foundations",
+      title: "Support IA Foundations"
     });
 
-    const result = await upsertAdminCourse(
+    const result = await upsertTrainingSupport(
       {
-        accessPolicy: "member",
-        audienceProfessionTags: "manager,founder",
-        level: "beginner",
-        slug: "ia-foundations",
+        accessScope: "member",
+        assetUrl: "https://cdn.example.com/support.pdf",
+        professionTags: "manager,founder",
+        publishedAt: new Date("2026-04-24T08:00:00.000Z"),
+        slug: "support-ia-foundations",
         status: "published",
-        summary: "Cours d'introduction",
-        title: "IA Foundations"
+        supportKind: "pdf",
+        themeTags: "strategie,formation",
+        title: "Support IA Foundations"
       },
       "admin-1"
     );
 
-    expect(result.slug).toBe("ia-foundations");
-    expect(mockDb.course.upsert).toHaveBeenCalledOnce();
+    expect(result.slug).toBe("support-ia-foundations");
+    expect(mockDb.resource.upsert).toHaveBeenCalledOnce();
   });
 });

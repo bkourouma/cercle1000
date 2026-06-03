@@ -10,7 +10,7 @@ export async function sendCommunityReplyNotification(input: {
   return queueNotification({
     actionUrl: `/communaute?post=${input.postId}`,
     channel: "in_app",
-    payloadSummary: `${input.actorLabel} a repondu a votre discussion "${input.postTitle}".`,
+    payloadSummary: `${input.actorLabel} a répondu à votre discussion "${input.postTitle}".`,
     referenceId: input.postId,
     referenceType: "community_post",
     type: "community_reply",
@@ -35,7 +35,7 @@ export async function sendCommunityMentionNotifications(input: {
         queueNotification({
           actionUrl: `/communaute?post=${input.postId}`,
           channel: "in_app",
-          payloadSummary: `${input.actorLabel} vous a mentionne(e) dans "${input.postTitle}".`,
+          payloadSummary: `${input.actorLabel} vous a mentionné(e) dans "${input.postTitle}".`,
           referenceId: input.replyId ?? input.postId,
           referenceType: input.replyId ? "community_reply" : "community_post",
           type: "community_mention",

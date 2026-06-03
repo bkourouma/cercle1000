@@ -22,14 +22,14 @@ type FeatureRow = [label: string, free: boolean, pro: boolean, expert: boolean];
 const pricingMatrix = {
   monthly: [
     {
-      name: "Decouverte",
+    name: "Découverte",
       price: 0,
       suffix: "/mois",
-      description: "Premiers contenus, acces libre et decouverte de l'ecosysteme.",
+    description: "Premiers contenus, accès libre et découverte de l'écosystème.",
       features: [
         "Bibliotheque d'introduction",
-        "Acces aux actualites",
-        "Invitation aux evenements publics"
+      "Accès aux actualités",
+      "Invitation aux événements publics"
       ],
       highlighted: false
     },
@@ -37,8 +37,8 @@ const pricingMatrix = {
       name: "Pro",
       price: 15000,
       suffix: "/mois",
-      description: "Le meilleur equilibre pour apprendre, pratiquer et avancer vite.",
-      features: ["Cours premium", "Ateliers live", "Communaute privee", "Paiement Mobile Money"],
+    description: "Le meilleur équilibre pour apprendre, pratiquer et avancer vite.",
+    features: ["Cours premium", "Ateliers live", "Communauté privée", "Paiement Mobile Money"],
       highlighted: true
     },
     {
@@ -49,7 +49,7 @@ const pricingMatrix = {
       features: [
         "Sessions de groupe",
         "Roadmaps personnalisees",
-        "Preparation certification",
+      "Préparation certification",
         "Support prioritaire"
       ],
       highlighted: false
@@ -57,30 +57,30 @@ const pricingMatrix = {
   ],
   yearly: [
     {
-      name: "Decouverte",
+    name: "Découverte",
       price: 0,
       suffix: "/an",
       description: "Le socle gratuit pour prendre ses marques.",
-      features: ["Bibliotheque d'introduction", "Actualites", "Evenements publics"],
+    features: ["Bibliothèque d'introduction", "Actualités", "Événements publics"],
       highlighted: false
     },
     {
       name: "Pro",
       price: 150000,
       suffix: "/an",
-      description: "Deux mois offerts et un acces prioritaire aux evenements premium.",
-      features: ["Cours premium", "Ateliers live", "Communaute privee", "Paiement Mobile Money"],
+    description: "Deux mois offerts et un accès prioritaire aux événements premium.",
+    features: ["Cours premium", "Ateliers live", "Communauté privée", "Paiement Mobile Money"],
       highlighted: true
     },
     {
       name: "Expert",
       price: 420000,
       suffix: "/an",
-      description: "Parcours premium annuel et preparation aux certifications avancees.",
+    description: "Parcours premium annuel et préparation aux certifications avancées.",
       features: [
         "Sessions de groupe",
         "Roadmaps personnalisees",
-        "Preparation certification",
+      "Préparation certification",
         "Support prioritaire"
       ],
       highlighted: false
@@ -89,9 +89,9 @@ const pricingMatrix = {
 } as const satisfies Record<"monthly" | "yearly", readonly PricingPlan[]>;
 
 const featureRows: FeatureRow[] = [
-  ["Acces cours fondamentaux", true, true, true],
+  ["Accès cours fondamentaux", true, true, true],
   ["Ateliers live", false, true, true],
-  ["Communaute privee", false, true, true],
+  ["Communauté privée", false, true, true],
   ["Certifications", false, false, true]
 ];
 
@@ -151,7 +151,7 @@ export function PricingShowcase() {
           <thead>
             <tr>
               <th>Fonctionnalite</th>
-              <th>Decouverte</th>
+              <th>Découverte</th>
               <th>Pro</th>
               <th>Expert</th>
             </tr>
@@ -181,13 +181,13 @@ export function PricingShowcase() {
             value: "faq-2",
             title: "Puis-je commencer gratuitement ?",
             content:
-              "Oui. L'offre Decouverte permet d'entrer dans l'ecosysteme et de tester le style pedagogique."
+      "Oui. L'offre Découverte permet d'entrer dans l'écosystème et de tester le style pédagogique."
           },
           {
             value: "faq-3",
             title: "Le plan Expert inclut-il des certifications ?",
             content:
-              "Oui. Il ouvre les parcours avances et la preparation aux validations de competences."
+      "Oui. Il ouvre les parcours avancés et la préparation aux validations de compétences."
           }
         ]}
       />

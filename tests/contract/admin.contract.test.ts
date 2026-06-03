@@ -44,28 +44,28 @@ describe("admin API contracts", () => {
     });
   });
 
-  it("returns the admin course creation contract", async () => {
+  it("returns the training support creation contract", async () => {
     const requireSession = vi.fn(async () => ({
       user: {
         id: "admin-1"
       }
     }));
-    const upsertAdminCourse = vi.fn(async () => ({
-      accessPolicy: "member",
-      id: "course-1",
-      level: "beginner",
-      slug: "ia-foundations",
+    const upsertTrainingSupport = vi.fn(async () => ({
+      accessPolicy: "member_free",
+      id: "resource-1",
+      isMembersOnly: true,
+      resourceType: "training_support_pdf",
+      slug: "support-ia-foundations",
       status: "published",
-      summary: "Cours d'introduction",
-      title: "IA Foundations"
+      title: "Support IA Foundations"
     }));
 
     vi.doMock("@/lib/auth/server-auth", () => ({
       requireSession
     }));
-    vi.doMock("@/lib/learning/course-admin-service", () => ({
-      listAdminCourses: vi.fn(async () => []),
-      upsertAdminCourse
+    vi.doMock("@/lib/content/training-support-admin-service", () => ({
+      listTrainingSupports: vi.fn(async () => []),
+      upsertTrainingSupport
     }));
 
     const { POST } = await import("@/app/api/admin/courses/route");
@@ -76,13 +76,15 @@ describe("admin API contracts", () => {
           "content-type": "application/json"
         },
         body: JSON.stringify({
-          accessPolicy: "member",
-          audienceProfessionTags: "manager,consultant",
-          level: "beginner",
-          slug: "ia-foundations",
+          accessScope: "member",
+          assetUrl: "https://cdn.example.com/support.pdf",
+          professionTags: "manager,consultant",
+          publishedAt: "2026-04-24T08:00:00.000Z",
+          slug: "support-ia-foundations",
           status: "published",
-          summary: "Cours d'introduction",
-          title: "IA Foundations"
+          supportKind: "pdf",
+          themeTags: "strategie,formation",
+          title: "Support IA Foundations"
         })
       })
     );
@@ -90,13 +92,13 @@ describe("admin API contracts", () => {
     expect(response.status).toBe(201);
     await expect(response.json()).resolves.toEqual({
       item: {
-        accessPolicy: "member",
-        id: "course-1",
-        level: "beginner",
-        slug: "ia-foundations",
+        accessPolicy: "member_free",
+        id: "resource-1",
+        isMembersOnly: true,
+        resourceType: "training_support_pdf",
+        slug: "support-ia-foundations",
         status: "published",
-        summary: "Cours d'introduction",
-        title: "IA Foundations"
+        title: "Support IA Foundations"
       }
     });
   });

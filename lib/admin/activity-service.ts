@@ -7,9 +7,16 @@ export async function getRecentAdminActivity() {
         startsWith: "admin_"
       }
     },
+    select: {
+      id: true,
+      payloadSummary: true
+    },
     orderBy: [{ createdAt: "desc" }],
     take: 6
   });
 
-  return recentNotifications.map((item) => item.payloadSummary);
+  return recentNotifications.map((item) => ({
+    id: item.id,
+    payloadSummary: item.payloadSummary
+  }));
 }

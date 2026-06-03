@@ -168,7 +168,7 @@ export async function updateRegistrationStatus(input: {
     await promoteNextWaitlisted(
       input.eventId,
       input.actorUserId,
-      `Promotion automatique apres annulation. ${input.reason}`
+      `Promotion automatique après annulation. ${input.reason}`
     );
   } else if (input.status === "waitlisted") {
     await resequenceWaitlist(input.eventId);

@@ -14,10 +14,63 @@ enum UserStatus {
 }
 
 enum PrimaryRole {
+  subscriber
+  candidate
   member_free
   member_premium
   admin
   ambassador
+}
+
+enum MemberStatus {
+  none
+  pending
+  approved
+  rejected
+}
+
+enum ApplicationStatus {
+  pending
+  approved
+  rejected
+}
+
+enum NewsletterOptInStatus {
+  pending
+  confirmed
+  unsubscribed
+}
+
+enum VideoCategory {
+  actualites_ia
+  comment_ca_marche
+  formations
+  interviews
+}
+
+enum VideoSourceType {
+  youtube
+  external
+  upload
+}
+
+enum VideoProgressStatus {
+  not_started
+  in_progress
+  completed
+}
+
+enum MasterclassStatus {
+  upcoming
+  replay_available
+  archived
+}
+
+enum MasterclassRegistrationStatus {
+  pending_payment
+  confirmed
+  cancelled
+  replay_access
 }
 
 enum ContentStatus {
@@ -103,10 +156,16 @@ model User {
   passwordHash               String
   status                     UserStatus                  @default(pending_verification)
   primaryRole                PrimaryRole                 @default(member_free)
+  memberStatus               MemberStatus                @default(none)
+  memberNumber               Int?                        @unique
+  memberCohort               String?
   emailVerifiedAt            DateTime?
   lastLoginAt                DateTime?
   createdAt                  DateTime                    @default(now())
   updatedAt                  DateTime                    @updatedAt
+  application                Application?
+  videoProgress              VideoProgress[]
+  masterclassRegistrations   MasterclassRegistration[]
   profile                    Profile?
   roleAssignments            RoleAssignment[]
   sessions                   Session[]
@@ -298,18 +357,31 @@ model LessonProgress {
 }
 
 model Resource {
-  id             String             @id @default(cuid())
-  title          String
-  slug           String             @unique
-  resourceType   String
-  format         String
-  status         ContentStatus      @default(draft)
-  accessPolicy   String
-  professionTags String
-  themeTags      String
-  assetUrl       String
-  lessons        Lesson[]           @relation("LessonResources")
-  favorites      FavoriteResource[]
+  id              String             @id @default(cuid())
+  title           String
+  slug            String             @unique
+  resourceType    String
+  format          String
+  deliveryMode    String             @default("link")
+  description     String?
+  contentBody     String?
+  status          ContentStatus      @default(draft)
+  accessPolicy    String
+  professionTags  String
+  themeTags       String
+  assetUrl        String
+  thumbnailUrl    String?
+  publishedAt     DateTime           @default(now())
+  durationSeconds Int?
+  isFormation     Boolean            @default(false)
+  isMembersOnly   Boolean            @default(false)
+  videoId         String?
+  video           Video?             @relation(fields: [videoId], references: [id], onDelete: SetNull)
+  lessons         Lesson[]           @relation("LessonResources")
+  favorites       FavoriteResource[]
+
+  @@index([resourceType, publishedAt])
+  @@index([isFormation, isMembersOnly])
 }
 
 model FavoriteResource {
@@ -484,16 +556,131 @@ model Certificate {
 }
 
 model BlogPost {
-  id            String        @id @default(cuid())
-  title         String
-  slug          String        @unique
-  status        ContentStatus @default(draft)
-  excerpt       String
-  body          String
-  authorUserId  String
-  coverImageUrl String?
-  publishedAt   DateTime?
-  author        User          @relation("BlogPostAuthor", fields: [authorUserId], references: [id], onDelete: Cascade)
+  id                 String        @id @default(cuid())
+  title              String
+  slug               String        @unique
+  status             ContentStatus @default(draft)
+  excerpt            String
+  body               String
+  authorUserId       String
+  coverImageUrl      String?
+  tags               String[]      @default([])
+  publishedAt        DateTime?
+  isSentAsNewsletter Boolean       @default(false)
+  author             User          @relation("BlogPostAuthor", fields: [authorUserId], references: [id], onDelete: Cascade)
+}
+
+model Application {
+  id              String            @id @default(cuid())
+  userId          String?           @unique
+  user            User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  firstName       String
+  lastName        String
+  email           String
+  country         String
+  city            String
+  profession      String
+  educationLevel  String
+  motivation      String
+  usagePlan       String
+  communityImpact String
+  status          ApplicationStatus @default(pending)
+  reviewedAt      DateTime?
+  reviewNote      String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([email])
+  @@index([status, createdAt])
+}
+
+model NewsletterSubscriber {
+  id                    String                @id @default(cuid())
+  email                 String                @unique
+  name                  String?
+  optInStatus           NewsletterOptInStatus @default(pending)
+  isActive              Boolean               @default(true)
+  confirmationTokenHash String?               @unique
+  confirmedAt           DateTime?
+  unsubscribedAt        DateTime?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  @@index([optInStatus, createdAt])
+}
+
+model Video {
+  id              String          @id @default(cuid())
+  youtubeId       String?         @unique
+  sourceType      VideoSourceType @default(youtube)
+  sourceUrl       String?         @unique
+  title           String
+  description     String?
+  category        VideoCategory
+  durationSeconds Int?
+  thumbnailUrl    String?
+  accessPolicy    String          @default("free")
+  isFormation     Boolean         @default(false)
+  isMembersOnly   Boolean         @default(false)
+  publishedAt     DateTime
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  resources       Resource[]
+  progress        VideoProgress[]
+
+  @@index([category, publishedAt])
+  @@index([isFormation, isMembersOnly])
+}
+
+model VideoProgress {
+  id              String              @id @default(cuid())
+  userId          String
+  videoId         String
+  status          VideoProgressStatus @default(not_started)
+  progressPercent Int                 @default(0)
+  completedAt     DateTime?
+  lastViewedAt    DateTime            @default(now())
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video           Video               @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, videoId])
+}
+
+model Masterclass {
+  id              String                    @id @default(cuid())
+  slug            String                    @unique
+  title           String
+  description     String
+  instructorName  String
+  theme           String
+  scheduledAt     DateTime
+  price           Decimal
+  currency        String                    @default("XOF")
+  replayUrl       String?
+  registrationUrl String?
+  status          MasterclassStatus         @default(upcoming)
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+  registrations   MasterclassRegistration[]
+
+  @@index([status, scheduledAt])
+}
+
+model MasterclassRegistration {
+  id                String                        @id @default(cuid())
+  masterclassId     String
+  userId            String
+  status            MasterclassRegistrationStatus @default(pending_payment)
+  providerReference String?
+  createdAt         DateTime                      @default(now())
+  updatedAt         DateTime                      @updatedAt
+  masterclass       Masterclass                   @relation(fields: [masterclassId], references: [id], onDelete: Cascade)
+  user              User                          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([masterclassId, userId])
+  @@index([userId, status])
 }
 
 model SiteContent {

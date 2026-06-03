@@ -7,6 +7,13 @@ const SEED_NOW = new Date("2026-03-20T09:00:00.000Z");
 const YEAR_END = new Date("2026-12-31T23:59:59.000Z");
 const YEAR_START = new Date("2026-01-01T00:00:00.000Z");
 const APP_BASE_URL = "http://localhost:3000";
+const SEED_DEMO_MEMBER_ACCOUNTS = process.env.SEED_DEMO_MEMBER_ACCOUNTS === "true";
+const LEGACY_DEMO_MEMBER_EMAILS = [
+  "member@cercle1000.local",
+  "premium@cercle1000.local",
+  "invitee@cercle1000.local",
+  "pending@cercle1000.local"
+];
 
 async function upsertUser(input: {
   email: string;
@@ -15,6 +22,8 @@ async function upsertUser(input: {
   password: string;
   profession: string;
   role: "admin" | "member_free" | "member_premium";
+  memberCohort?: string;
+  memberNumber?: number;
   status?: "active" | "pending_verification";
 }) {
   const passwordHash = await bcrypt.hash(input.password, 12);
@@ -33,6 +42,9 @@ async function upsertUser(input: {
     where: { email: input.email },
     update: {
       emailVerifiedAt: isVerified ? SEED_NOW : null,
+      memberCohort: input.memberCohort,
+      memberNumber: input.memberNumber,
+      memberStatus: isVerified ? "approved" : "pending",
       passwordHash,
       primaryRole: input.role,
       status: input.status ?? "active"
@@ -40,6 +52,9 @@ async function upsertUser(input: {
     create: {
       email: input.email,
       emailVerifiedAt: isVerified ? SEED_NOW : null,
+      memberCohort: input.memberCohort,
+      memberNumber: input.memberNumber,
+      memberStatus: isVerified ? "approved" : "pending",
       passwordHash,
       primaryRole: input.role,
       status: input.status ?? "active"
@@ -351,20 +366,23 @@ async function upsertEventRosterAction(input: {
   });
 }
 
-async function main() {
-  const admin = await upsertUser({
-    email: "admin@cercle1000.local",
-    firstName: "Aminata",
-    lastName: "Konate",
-    password: "Admin123!",
-    profession: "Operations",
-    role: "admin"
+async function removeLegacyDemoMemberAccounts() {
+  await prisma.user.deleteMany({
+    where: {
+      email: {
+        in: LEGACY_DEMO_MEMBER_EMAILS
+      }
+    }
   });
+}
 
+async function createDemoMemberAccounts() {
   const member = await upsertUser({
     email: "member@cercle1000.local",
     firstName: "Awa",
     lastName: "Traore",
+    memberCohort: "Promotion 2026",
+    memberNumber: 247,
     password: "Member123!",
     profession: "Entrepreneure",
     role: "member_free"
@@ -374,6 +392,8 @@ async function main() {
     email: "premium@cercle1000.local",
     firstName: "Mariam",
     lastName: "Doumbia",
+    memberCohort: "Promotion 2026",
+    memberNumber: 83,
     password: "Premium123!",
     profession: "Consultante",
     role: "member_premium"
@@ -383,6 +403,8 @@ async function main() {
     email: "invitee@cercle1000.local",
     firstName: "Fatou",
     lastName: "Kone",
+    memberCohort: "Promotion 2026",
+    memberNumber: 421,
     password: "Invitee123!",
     profession: "Dirigeante",
     role: "member_free"
@@ -407,6 +429,31 @@ async function main() {
     referralCode: "MARIAM26",
     userId: premiumMember.id
   });
+
+  return {
+    invitee,
+    member,
+    memberReferralProfile,
+    premiumMember,
+    premiumReferralProfile
+  };
+}
+
+async function main() {
+  const admin = await upsertUser({
+    email: "admin@cercle1000.local",
+    firstName: "Aminata",
+    lastName: "Konate",
+    password: "Admin123!",
+    profession: "Operations",
+    role: "admin"
+  });
+
+  const demoUsers = SEED_DEMO_MEMBER_ACCOUNTS ? await createDemoMemberAccounts() : null;
+
+  if (!SEED_DEMO_MEMBER_ACCOUNTS) {
+    await removeLegacyDemoMemberAccounts();
+  }
 
   await prisma.siteContent.upsert({
     where: { slug: "homepage-hero" },
@@ -435,6 +482,7 @@ async function main() {
       authorUserId: admin.id,
       body: "Un cadre simple pour prioriser les cas d'usage IA a fort impact.",
       excerpt: "Comment lancer une feuille de route IA sans complexite.",
+      tags: ["Strategie", "PME", "IA pratique"],
       publishedAt: SEED_NOW,
       status: "published",
       title: "Strategie IA pour PME"
@@ -443,10 +491,188 @@ async function main() {
       authorUserId: admin.id,
       body: "Un cadre simple pour prioriser les cas d'usage IA a fort impact.",
       excerpt: "Comment lancer une feuille de route IA sans complexite.",
+      tags: ["Strategie", "PME", "IA pratique"],
       publishedAt: SEED_NOW,
       slug: "strategie-ia-pour-pme",
       status: "published",
       title: "Strategie IA pour PME"
+    }
+  });
+
+  await prisma.newsletterSubscriber.upsert({
+    where: { email: "awa.newsletter@example.com" },
+    update: {
+      confirmedAt: SEED_NOW,
+      isActive: true,
+      name: "Awa Traore",
+      optInStatus: "confirmed"
+    },
+    create: {
+      confirmedAt: SEED_NOW,
+      email: "awa.newsletter@example.com",
+      isActive: true,
+      name: "Awa Traore",
+      optInStatus: "confirmed"
+    }
+  });
+
+  await prisma.newsletterSubscriber.upsert({
+    where: { email: "candidat@exemple.africa" },
+    update: {
+      isActive: true,
+      name: "Idriss Mensah",
+      optInStatus: "pending"
+    },
+    create: {
+      email: "candidat@exemple.africa",
+      isActive: true,
+      name: "Idriss Mensah",
+      optInStatus: "pending"
+    }
+  });
+
+  await prisma.application.upsert({
+    where: { id: "seed-application-pending" },
+    update: {
+      city: "Porto-Novo",
+      communityImpact: "Je veux former d'autres jeunes de mon quartier a utiliser l'IA pour apprendre et chercher des opportunites.",
+      country: "Benin",
+      educationLevel: "Licence",
+      email: "candidat@exemple.africa",
+      firstName: "Idriss",
+      lastName: "Mensah",
+      motivation: "Je veux apprendre l'IA parce que je vois deja son impact dans le travail et je ne veux pas rester spectateur.",
+      profession: "Etudiant",
+      status: "pending",
+      usagePlan: "Je veux automatiser mes recherches, creer des supports de cours et aider une association locale avec des outils simples."
+    },
+    create: {
+      id: "seed-application-pending",
+      city: "Porto-Novo",
+      communityImpact: "Je veux former d'autres jeunes de mon quartier a utiliser l'IA pour apprendre et chercher des opportunites.",
+      country: "Benin",
+      educationLevel: "Licence",
+      email: "candidat@exemple.africa",
+      firstName: "Idriss",
+      lastName: "Mensah",
+      motivation: "Je veux apprendre l'IA parce que je vois deja son impact dans le travail et je ne veux pas rester spectateur.",
+      profession: "Etudiant",
+      status: "pending",
+      usagePlan: "Je veux automatiser mes recherches, creer des supports de cours et aider une association locale avec des outils simples."
+    }
+  });
+
+  if (demoUsers) {
+    const { member } = demoUsers;
+
+    await prisma.application.upsert({
+      where: { id: "seed-application-approved" },
+      update: {
+        city: "Abidjan",
+        communityImpact: "Je veux aider des entrepreneures a utiliser l'IA pour mieux organiser leurs ventes et leurs contenus.",
+        country: "Cote d'Ivoire",
+        educationLevel: "Autodidacte",
+        email: member.email,
+        firstName: "Awa",
+        lastName: "Traore",
+        motivation: "Je veux progresser serieusement pour appliquer l'IA a mon activite et transmettre ce que j'apprends autour de moi.",
+        profession: "Entrepreneure",
+        status: "approved",
+        usagePlan: "Je vais utiliser les formations pour creer des routines, tester des prompts et ameliorer ma gestion quotidienne.",
+        userId: member.id
+      },
+      create: {
+        id: "seed-application-approved",
+        city: "Abidjan",
+        communityImpact: "Je veux aider des entrepreneures a utiliser l'IA pour mieux organiser leurs ventes et leurs contenus.",
+        country: "Cote d'Ivoire",
+        educationLevel: "Autodidacte",
+        email: member.email,
+        firstName: "Awa",
+        lastName: "Traore",
+        motivation: "Je veux progresser serieusement pour appliquer l'IA a mon activite et transmettre ce que j'apprends autour de moi.",
+        profession: "Entrepreneure",
+        status: "approved",
+        usagePlan: "Je vais utiliser les formations pour creer des routines, tester des prompts et ameliorer ma gestion quotidienne.",
+        userId: member.id
+      }
+    });
+  }
+
+  const introVideo = await prisma.video.upsert({
+    where: { youtubeId: "ysz5S6PUM-U" },
+    update: {
+      category: "formations",
+      description: "Comprendre l'IA generative, ses limites et les premiers usages utiles.",
+      durationSeconds: 1320,
+      isFormation: true,
+      isMembersOnly: true,
+      publishedAt: new Date("2026-04-01T08:00:00.000Z"),
+      thumbnailUrl: "https://i.ytimg.com/vi/ysz5S6PUM-U/hqdefault.jpg",
+      title: "Fondations IA pour debutants"
+    },
+    create: {
+      category: "formations",
+      description: "Comprendre l'IA generative, ses limites et les premiers usages utiles.",
+      durationSeconds: 1320,
+      isFormation: true,
+      isMembersOnly: true,
+      publishedAt: new Date("2026-04-01T08:00:00.000Z"),
+      thumbnailUrl: "https://i.ytimg.com/vi/ysz5S6PUM-U/hqdefault.jpg",
+      title: "Fondations IA pour debutants",
+      youtubeId: "ysz5S6PUM-U"
+    }
+  });
+
+  await prisma.video.upsert({
+    where: { youtubeId: "jNQXAC9IVRw" },
+    update: {
+      category: "comment_ca_marche",
+      description: "Pourquoi les agents IA changent deja le travail et comment s'y preparer.",
+      durationSeconds: 1080,
+      isFormation: false,
+      isMembersOnly: false,
+      publishedAt: new Date("2026-04-05T08:00:00.000Z"),
+      thumbnailUrl: "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg",
+      title: "Pourquoi les agents IA changent deja le travail"
+    },
+    create: {
+      category: "comment_ca_marche",
+      description: "Pourquoi les agents IA changent deja le travail et comment s'y preparer.",
+      durationSeconds: 1080,
+      isFormation: false,
+      isMembersOnly: false,
+      publishedAt: new Date("2026-04-05T08:00:00.000Z"),
+      thumbnailUrl: "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg",
+      title: "Pourquoi les agents IA changent deja le travail",
+      youtubeId: "jNQXAC9IVRw"
+    }
+  });
+
+  await prisma.masterclass.upsert({
+    where: { slug: "productivite-ia-2026" },
+    update: {
+      currency: "XOF",
+      description: "Construire une routine IA pour la veille, la synthese et la production de contenus.",
+      instructorName: "Equipe En Vol IA",
+      price: "25000",
+      registrationUrl: "/checkout?masterclass=productivite-ia",
+      scheduledAt: new Date("2026-05-16T18:30:00.000Z"),
+      status: "upcoming",
+      theme: "Productivite",
+      title: "Productivite IA pour createurs et entrepreneurs"
+    },
+    create: {
+      currency: "XOF",
+      description: "Construire une routine IA pour la veille, la synthese et la production de contenus.",
+      instructorName: "Equipe En Vol IA",
+      price: "25000",
+      registrationUrl: "/checkout?masterclass=productivite-ia",
+      scheduledAt: new Date("2026-05-16T18:30:00.000Z"),
+      slug: "productivite-ia-2026",
+      status: "upcoming",
+      theme: "Productivite",
+      title: "Productivite IA pour createurs et entrepreneurs"
     }
   });
 
@@ -471,60 +697,68 @@ async function main() {
     sortOrder: 3
   });
 
-  const memberPost = await upsertCommunityPost({
-    authorUserId: member.id,
-    body: "Je cherche un rituel simple pour cadrer un premier pilote IA avec mon equipe. Quels indicateurs avez-vous gardes au debut ?",
-    title: "Comment cadrer un premier pilote IA sans noyer l'equipe ?",
-    topicIds: [pilotTopic.id, productivityTopic.id]
-  });
+  const demoCommunity = demoUsers
+    ? await (async () => {
+        const { invitee, member, premiumMember } = demoUsers;
 
-  const premiumPost = await upsertCommunityPost({
-    authorUserId: premiumMember.id,
-    body: "Nous avons gagne du temps en standardisant les comptes rendus client. Je peux partager la structure qui a le mieux marche.",
-    title: "Retour terrain sur l'automatisation des comptes rendus client",
-    topicIds: [productivityTopic.id, salesTopic.id]
-  });
+        const memberPost = await upsertCommunityPost({
+          authorUserId: member.id,
+          body: "Je cherche un rituel simple pour cadrer un premier pilote IA avec mon equipe. Quels indicateurs avez-vous gardes au debut ?",
+          title: "Comment cadrer un premier pilote IA sans noyer l'equipe ?",
+          topicIds: [pilotTopic.id, productivityTopic.id]
+        });
 
-  const visibleReply = await upsertCommunityReply({
-    authorUserId: premiumMember.id,
-    body: "Nous avons commence avec trois indicateurs: temps gagne, qualite percue et adoption equipe. Commencez petit et rendez la revue hebdomadaire tres concrete.",
-    postId: memberPost.id
-  });
+        const premiumPost = await upsertCommunityPost({
+          authorUserId: premiumMember.id,
+          body: "Nous avons gagne du temps en standardisant les comptes rendus client. Je peux partager la structure qui a le mieux marche.",
+          title: "Retour terrain sur l'automatisation des comptes rendus client",
+          topicIds: [productivityTopic.id, salesTopic.id]
+        });
 
-  const mentionedReply = await upsertCommunityReply({
-    authorUserId: admin.id,
-    body: "@member je peux aussi partager un canevas de revue pour votre prochain atelier si besoin.",
-    postId: premiumPost.id
-  });
+        const visibleReply = await upsertCommunityReply({
+          authorUserId: premiumMember.id,
+          body: "Nous avons commence avec trois indicateurs: temps gagne, qualite percue et adoption equipe. Commencez petit et rendez la revue hebdomadaire tres concrete.",
+          postId: memberPost.id
+        });
 
-  const hiddenReply = await upsertCommunityReply({
-    authorUserId: invitee.id,
-    body: "Message hors sujet masque pour garder un fil utile.",
-    postId: memberPost.id,
-    visibilityStatus: "hidden"
-  });
+        const mentionedReply = await upsertCommunityReply({
+          authorUserId: admin.id,
+          body: "@member je peux aussi partager un canevas de revue pour votre prochain atelier si besoin.",
+          postId: premiumPost.id
+        });
 
-  await prisma.communityPost.update({
-    where: { id: memberPost.id },
-    data: {
-      lastActivityAt: SEED_NOW
-    }
-  });
+        const hiddenReply = await upsertCommunityReply({
+          authorUserId: invitee.id,
+          body: "Message hors sujet masque pour garder un fil utile.",
+          postId: memberPost.id,
+          visibilityStatus: "hidden"
+        });
 
-  await prisma.communityPost.update({
-    where: { id: premiumPost.id },
-    data: {
-      lastActivityAt: SEED_NOW
-    }
-  });
+        await prisma.communityPost.update({
+          where: { id: memberPost.id },
+          data: {
+            lastActivityAt: SEED_NOW
+          }
+        });
 
-  await upsertCommunityModerationAction({
-    actedByUserId: admin.id,
-    actionType: "hide",
-    reason: "Seed moderation: contenu hors sujet pour la demonstration admin.",
-    replyId: hiddenReply.id,
-    targetType: "reply"
-  });
+        await prisma.communityPost.update({
+          where: { id: premiumPost.id },
+          data: {
+            lastActivityAt: SEED_NOW
+          }
+        });
+
+        await upsertCommunityModerationAction({
+          actedByUserId: admin.id,
+          actionType: "hide",
+          reason: "Seed moderation: contenu hors sujet pour la demonstration admin.",
+          replyId: hiddenReply.id,
+          targetType: "reply"
+        });
+
+        return { hiddenReply, memberPost, mentionedReply, premiumPost, visibleReply };
+      })()
+    : null;
 
   const course = await prisma.course.upsert({
     where: { slug: "foundations-ia" },
@@ -698,23 +932,31 @@ async function main() {
     update: {
       accessPolicy: "free",
       assetUrl: "/downloads/guide-prompts-fondations.pdf",
+      contentBody: null,
+      deliveryMode: "file",
+      description: "PDF de demarrage pour cadrer ses premiers prompts et obtenir des reponses plus exploitables.",
       format: "pdf",
       professionTags: "entrepreneure,manager",
       resourceType: "guide",
       status: "published",
       themeTags: "prompting,productivite",
-      title: "Guide de prompts fondamentaux"
+      title: "Guide de prompts fondamentaux",
+      videoId: introVideo.id
     },
     create: {
       accessPolicy: "free",
       assetUrl: "/downloads/guide-prompts-fondations.pdf",
+      contentBody: null,
+      deliveryMode: "file",
+      description: "PDF de demarrage pour cadrer ses premiers prompts et obtenir des reponses plus exploitables.",
       format: "pdf",
       professionTags: "entrepreneure,manager",
       resourceType: "guide",
       slug: "guide-prompts-fondations",
       status: "published",
       themeTags: "prompting,productivite",
-      title: "Guide de prompts fondamentaux"
+      title: "Guide de prompts fondamentaux",
+      videoId: introVideo.id
     }
   });
 
@@ -723,6 +965,9 @@ async function main() {
     update: {
       accessPolicy: "premium",
       assetUrl: "/downloads/checklist-deploiement-ia.pdf",
+      contentBody: null,
+      deliveryMode: "file",
+      description: "Checklist premium pour preparer le deploiement d'un pilote IA avec roles, risques et indicateurs.",
       format: "pdf",
       professionTags: "entrepreneure,manager",
       resourceType: "checklist",
@@ -733,6 +978,9 @@ async function main() {
     create: {
       accessPolicy: "premium",
       assetUrl: "/downloads/checklist-deploiement-ia.pdf",
+      contentBody: null,
+      deliveryMode: "file",
+      description: "Checklist premium pour preparer le deploiement d'un pilote IA avec roles, risques et indicateurs.",
       format: "pdf",
       professionTags: "entrepreneure,manager",
       resourceType: "checklist",
@@ -740,6 +988,134 @@ async function main() {
       status: "published",
       themeTags: "deploiement,operations",
       title: "Checklist de deploiement IA"
+    }
+  });
+
+  await prisma.resource.upsert({
+    where: { slug: "checklist-ia-pour-debutants" },
+    update: {
+      accessPolicy: "free",
+      assetUrl: "/library/checklist-ia-pour-debutants",
+      contentBody:
+        "Objectif : commencer avec l'IA sans se disperser.\n\n1. Choisir une seule tache repetitive a ameliorer.\n2. Decrire le resultat attendu en une phrase.\n3. Preparer un exemple concret a donner a l'outil IA.\n4. Tester trois prompts differents.\n5. Comparer les resultats obtenus.\n6. Garder le prompt le plus utile.\n7. Noter les limites observees.\n8. Refaire le test sur un vrai cas de travail.\n\nConseil : commencez par une tache simple, frequente et facile a verifier.",
+      deliveryMode: "text",
+      description: "Checklist simple pour preparer ses premiers usages IA et choisir un premier cas d'usage concret.",
+      format: "text",
+      professionTags: "debutant,etudiant,entrepreneur",
+      resourceType: "checklist",
+      status: "published",
+      themeTags: "ia,guidage,premiers-pas",
+      title: "Checklist IA pour debutants"
+    },
+    create: {
+      accessPolicy: "free",
+      assetUrl: "/library/checklist-ia-pour-debutants",
+      contentBody:
+        "Objectif : commencer avec l'IA sans se disperser.\n\n1. Choisir une seule tache repetitive a ameliorer.\n2. Decrire le resultat attendu en une phrase.\n3. Preparer un exemple concret a donner a l'outil IA.\n4. Tester trois prompts differents.\n5. Comparer les resultats obtenus.\n6. Garder le prompt le plus utile.\n7. Noter les limites observees.\n8. Refaire le test sur un vrai cas de travail.\n\nConseil : commencez par une tache simple, frequente et facile a verifier.",
+      deliveryMode: "text",
+      description: "Checklist simple pour preparer ses premiers usages IA et choisir un premier cas d'usage concret.",
+      format: "text",
+      professionTags: "debutant,etudiant,entrepreneur",
+      resourceType: "checklist",
+      slug: "checklist-ia-pour-debutants",
+      status: "published",
+      themeTags: "ia,guidage,premiers-pas",
+      title: "Checklist IA pour debutants"
+    }
+  });
+
+  await prisma.resource.upsert({
+    where: { slug: "modele-plan-action-ia-7-jours" },
+    update: {
+      accessPolicy: "member",
+      assetUrl: "/library/modele-plan-action-ia-7-jours",
+      contentBody:
+        "Jour 1 : identifier le probleme a resoudre.\nJour 2 : decrire le resultat attendu.\nJour 3 : choisir l'outil IA a tester.\nJour 4 : ecrire trois prompts.\nJour 5 : tester les prompts sur un vrai exemple.\nJour 6 : mesurer le gain de temps ou de clarte.\nJour 7 : decider si l'usage doit etre garde, ameliore ou abandonne.\n\nA completer :\n- Probleme choisi :\n- Public concerne :\n- Outil teste :\n- Resultat attendu :\n- Critere de reussite :\n- Prochaine action :",
+      deliveryMode: "text",
+      description: "Canevas court pour transformer une idee IA en plan d'action testable sur une semaine.",
+      format: "text",
+      professionTags: "entrepreneur,manager,consultant",
+      resourceType: "template",
+      status: "published",
+      themeTags: "organisation,productivite,plan-action",
+      title: "Modele de plan d'action IA sur 7 jours"
+    },
+    create: {
+      accessPolicy: "member",
+      assetUrl: "/library/modele-plan-action-ia-7-jours",
+      contentBody:
+        "Jour 1 : identifier le probleme a resoudre.\nJour 2 : decrire le resultat attendu.\nJour 3 : choisir l'outil IA a tester.\nJour 4 : ecrire trois prompts.\nJour 5 : tester les prompts sur un vrai exemple.\nJour 6 : mesurer le gain de temps ou de clarte.\nJour 7 : decider si l'usage doit etre garde, ameliore ou abandonne.\n\nA completer :\n- Probleme choisi :\n- Public concerne :\n- Outil teste :\n- Resultat attendu :\n- Critere de reussite :\n- Prochaine action :",
+      deliveryMode: "text",
+      description: "Canevas court pour transformer une idee IA en plan d'action testable sur une semaine.",
+      format: "text",
+      professionTags: "entrepreneur,manager,consultant",
+      resourceType: "template",
+      slug: "modele-plan-action-ia-7-jours",
+      status: "published",
+      themeTags: "organisation,productivite,plan-action",
+      title: "Modele de plan d'action IA sur 7 jours"
+    }
+  });
+
+  await prisma.resource.upsert({
+    where: { slug: "bibliotheque-prompts-operations" },
+    update: {
+      accessPolicy: "member",
+      assetUrl: "https://example.com/cercle1000/bibliotheque-prompts-operations",
+      contentBody: null,
+      deliveryMode: "link",
+      description: "Lien de demonstration vers une bibliotheque de prompts operationnels a adapter par metier.",
+      format: "link",
+      professionTags: "manager,operations,consultant",
+      resourceType: "link",
+      status: "published",
+      themeTags: "prompts,operations,productivite",
+      title: "Bibliotheque de prompts operations"
+    },
+    create: {
+      accessPolicy: "member",
+      assetUrl: "https://example.com/cercle1000/bibliotheque-prompts-operations",
+      contentBody: null,
+      deliveryMode: "link",
+      description: "Lien de demonstration vers une bibliotheque de prompts operationnels a adapter par metier.",
+      format: "link",
+      professionTags: "manager,operations,consultant",
+      resourceType: "link",
+      slug: "bibliotheque-prompts-operations",
+      status: "published",
+      themeTags: "prompts,operations,productivite",
+      title: "Bibliotheque de prompts operations"
+    }
+  });
+
+  await prisma.resource.upsert({
+    where: { slug: "replay-pilotage-ia-premium" },
+    update: {
+      accessPolicy: "premium",
+      assetUrl: "https://example.com/cercle1000/replay-pilotage-ia-premium",
+      contentBody: null,
+      deliveryMode: "link",
+      description: "Lien premium de demonstration vers un replay consacre au pilotage de projets IA.",
+      format: "link",
+      professionTags: "dirigeant,manager,consultant",
+      resourceType: "replay",
+      status: "published",
+      themeTags: "replay,pilotage,premium",
+      title: "Replay premium pilotage IA"
+    },
+    create: {
+      accessPolicy: "premium",
+      assetUrl: "https://example.com/cercle1000/replay-pilotage-ia-premium",
+      contentBody: null,
+      deliveryMode: "link",
+      description: "Lien premium de demonstration vers un replay consacre au pilotage de projets IA.",
+      format: "link",
+      professionTags: "dirigeant,manager,consultant",
+      resourceType: "replay",
+      slug: "replay-pilotage-ia-premium",
+      status: "published",
+      themeTags: "replay,pilotage,premium",
+      title: "Replay premium pilotage IA"
     }
   });
 
@@ -770,19 +1146,21 @@ async function main() {
     }
   });
 
-  await prisma.favoriteResource.upsert({
-    where: {
-      userId_resourceId: {
+  if (demoUsers) {
+    await prisma.favoriteResource.upsert({
+      where: {
+        userId_resourceId: {
+          resourceId: premiumResource.id,
+          userId: demoUsers.premiumMember.id
+        }
+      },
+      update: {},
+      create: {
         resourceId: premiumResource.id,
-        userId: premiumMember.id
+        userId: demoUsers.premiumMember.id
       }
-    },
-    update: {},
-    create: {
-      resourceId: premiumResource.id,
-      userId: premiumMember.id
-    }
-  });
+    });
+  }
 
   await prisma.certificatePolicy.upsert({
     where: { id: "foundations-ia-certificate-policy" },
@@ -1027,6 +1405,37 @@ async function main() {
       roleLabel: "Facilitatrice"
     }
   ]);
+
+  await upsertEventRosterAction({
+    actionType: "event_saved",
+    actorUserId: admin.id,
+    eventId: memberEvent.id,
+    reason: "Seed admin setup for event operations."
+  });
+
+  await upsertNotification({
+    channel: "in_app",
+    payloadSummary: "Compte admin seed pret.",
+    status: "sent",
+    type: "seed_admin_ready",
+    userId: admin.id
+  });
+
+  await upsertNotification({
+    actionUrl: "/admin/events",
+    channel: "in_app",
+    payloadSummary: `Operation evenement event_saved: ${memberEvent.title}. Seed admin setup for event operations.`,
+    referenceId: memberEvent.id,
+    referenceType: "event",
+    status: "sent",
+    type: "admin_event_operation",
+    userId: admin.id
+  });
+
+  if (demoUsers && demoCommunity) {
+    const { invitee, member, memberReferralProfile, premiumMember, premiumReferralProfile } =
+      demoUsers;
+    const { hiddenReply, memberPost, mentionedReply, premiumPost, visibleReply } = demoCommunity;
 
   await prisma.entitlement.upsert({
     where: {
@@ -1549,6 +1958,7 @@ async function main() {
     type: "admin_event_operation",
     userId: admin.id
   });
+  }
 
   console.log("Seed complete");
 }

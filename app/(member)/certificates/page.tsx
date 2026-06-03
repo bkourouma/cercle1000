@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { buttonClasses } from "@/components/ui/button";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
 import { requireSession } from "@/lib/auth/server-auth";
 import { listCertificatesForUser } from "@/lib/learning/certificate-service";
@@ -13,17 +13,17 @@ export default async function CertificatesPage() {
       <Card variant="glass">
         <Badge variant="premium">Certifications</Badge>
         <h1>Vos validations disponibles</h1>
-        <p className="muted">Chaque certificat est issu de vos completions persistées.</p>
+        <p className="muted">Chaque certificat est issu de vos complétions persistées.</p>
       </Card>
       <div className="feed-list">
         {items.length ? (
           items.map((certificate) => (
             <Card key={certificate.id}>
               <strong>{certificate.certificateNumber}</strong>
-              <p className="muted">Verification: {certificate.verificationCode}</p>
+              <p className="muted">Vérification : {certificate.verificationCode}</p>
               <p className="muted">Parcours: {certificate.course.title}</p>
               <a className={buttonClasses({ variant: "outline" })} href={certificate.pdfAssetUrl}>
-                Telecharger
+                Télécharger
               </a>
             </Card>
           ))

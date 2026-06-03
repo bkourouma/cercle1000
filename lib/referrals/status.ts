@@ -2,17 +2,17 @@ import type { ReferralAttributionStatus, ReferralRewardStatus } from "@prisma/cl
 
 const referralStatusLabels: Record<ReferralAttributionStatus, string> = {
   pending_qualification: "En attente de qualification",
-  qualified: "Qualifie",
-  cancelled: "Annule",
-  revoked: "Revoque"
+  qualified: "Qualifié",
+  cancelled: "Annulé",
+  revoked: "Révoqué"
 };
 
 const rewardStatusLabels: Record<ReferralRewardStatus, string> = {
   pending: "En attente",
-  granted: "Accorde",
-  used: "Utilise",
-  cancelled: "Annule",
-  revoked: "Revoque"
+  granted: "Accordé",
+  used: "Utilisé",
+  cancelled: "Annulé",
+  revoked: "Révoqué"
 };
 
 export function getReferralStatusLabel(status: ReferralAttributionStatus) {
@@ -30,8 +30,8 @@ export function getReferralMilestoneMessage(input: {
 }) {
   if (input.status === "qualified") {
     return input.rewardStatuses?.includes("granted")
-      ? "Le filleul a valide son premier achat et les recompenses sont disponibles."
-      : "Le filleul a valide son premier achat. La recompense est en cours de finalisation.";
+      ? "Le filleul a validé son premier achat et les récompenses sont disponibles."
+      : "Le filleul a validé son premier achat. La récompense est en cours de finalisation.";
   }
 
   if (input.status === "cancelled") {
@@ -39,12 +39,12 @@ export function getReferralMilestoneMessage(input: {
   }
 
   if (input.status === "revoked") {
-    return "Ce parrainage a ete revoque apres controle ou ajustement.";
+    return "Ce parrainage a été révoqué après contrôle ou ajustement.";
   }
 
   if (input.qualifyingPaymentStatus === "pending_confirmation") {
-    return "L'inscription est enregistree. La qualification attend le premier paiement confirme.";
+    return "L'inscription est enregistrée. La qualification attend le premier paiement confirmé.";
   }
 
-  return "Le membre parraine est inscrit. La qualification se fera au premier achat eligible.";
+  return "Le membre parrainé est inscrit. La qualification se fera au premier achat éligible.";
 }

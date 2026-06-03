@@ -1,6 +1,22 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { EventTitleSlugFields } from "./event-title-slug-fields";
+
+function formatDateTimeLocal(value?: string | null) {
+  if (!value) {
+    return undefined;
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 16);
+}
 
 export function EventOperationsForm(props: {
   action: (formData: FormData) => Promise<void>;
@@ -28,56 +44,117 @@ export function EventOperationsForm(props: {
   return (
     <Card variant="glass">
       <h2>{props.title ?? "Configurer un evenement"}</h2>
-      <form action={props.action} className="form-stack">
-        <Input label="Titre" name="title" defaultValue={props.defaultValues?.title} />
-        <Input label="Slug" name="slug" defaultValue={props.defaultValues?.slug} />
-        <Input label="Resume" name="summary" type="textarea" defaultValue={props.defaultValues?.summary} />
-        <Input label="Description" name="description" type="textarea" defaultValue={props.defaultValues?.description} />
-        <Input label="Type d'evenement" name="eventType" defaultValue={props.defaultValues?.eventType ?? "masterclass"} />
-        <Input label="Politique d'acces" name="accessPolicy" defaultValue={props.defaultValues?.accessPolicy ?? "member"} />
-        <Input label="Debut ISO" name="startsAt" defaultValue={props.defaultValues?.startsAt ?? "2026-05-01T18:00:00.000Z"} />
-        <Input label="Fin ISO" name="endsAt" defaultValue={props.defaultValues?.endsAt ?? "2026-05-01T20:00:00.000Z"} />
+      <form action={props.action} className="form-stack admin-event-form">
+        <EventTitleSlugFields
+          slug={props.defaultValues?.slug}
+          title={props.defaultValues?.title}
+        />
         <Input
-          label="Ouverture inscriptions ISO"
+          defaultValue={props.defaultValues?.summary}
+          label="Resume"
+          name="summary"
+          required
+          type="textarea"
+        />
+        <Input
+          defaultValue={props.defaultValues?.description}
+          label="Description"
+          name="description"
+          required
+          type="textarea"
+        />
+        <Input
+          defaultValue={props.defaultValues?.eventType}
+          label="Type d'evenement"
+          name="eventType"
+          required
+        />
+        <Input
+          defaultValue={props.defaultValues?.accessPolicy}
+          label="Politique d'acces"
+          name="accessPolicy"
+          required
+        />
+        <Input
+          defaultValue={formatDateTimeLocal(props.defaultValues?.startsAt)}
+          label="Date et heure de debut"
+          name="startsAt"
+          required
+          type="datetime-local"
+        />
+        <Input
+          defaultValue={formatDateTimeLocal(props.defaultValues?.endsAt)}
+          label="Date et heure de fin"
+          name="endsAt"
+          type="datetime-local"
+        />
+        <Input
+          defaultValue={formatDateTimeLocal(props.defaultValues?.registrationOpensAt)}
+          label="Ouverture des inscriptions"
           name="registrationOpensAt"
-          defaultValue={props.defaultValues?.registrationOpensAt ?? "2026-04-20T08:00:00.000Z"}
+          type="datetime-local"
         />
         <Input
-          label="Fermeture inscriptions ISO"
+          defaultValue={formatDateTimeLocal(props.defaultValues?.registrationClosesAt)}
+          label="Fermeture des inscriptions"
           name="registrationClosesAt"
-          defaultValue={props.defaultValues?.registrationClosesAt ?? "2026-05-01T16:00:00.000Z"}
+          type="datetime-local"
         />
-        <Input label="Capacite" name="capacity" type="text" defaultValue={String(props.defaultValues?.capacity ?? 50)} />
-        <Input label="Type de lieu" name="locationType" defaultValue={props.defaultValues?.locationType ?? "online"} />
-        <Input label="Lieu / lien" name="locationValue" defaultValue={props.defaultValues?.locationValue ?? "Zoom"} />
         <Input
+          defaultValue={
+            props.defaultValues?.capacity === undefined
+              ? undefined
+              : String(props.defaultValues.capacity)
+          }
+          label="Capacite"
+          min={1}
+          name="capacity"
+          required
+          type="number"
+        />
+        <Input
+          defaultValue={props.defaultValues?.locationType}
+          label="Type de lieu"
+          name="locationType"
+          required
+        />
+        <Input
+          defaultValue={props.defaultValues?.locationValue}
+          label="Lieu / lien"
+          name="locationValue"
+          required
+        />
+        <Input
+          defaultValue={props.defaultValues?.replayUrl ?? undefined}
+          hint="Laisser vide si aucun replay n'est encore publie."
           label="Replay URL"
           name="replayUrl"
-          defaultValue={props.defaultValues?.replayUrl ?? ""}
-          hint="Laisser vide si aucun replay n'est encore publie."
+          type="url"
         />
         <Input
+          defaultValue={props.defaultValues?.agendaEntries}
           label="Agenda (une ligne = titre | description)"
           name="agendaEntries"
           type="textarea"
-          defaultValue={props.defaultValues?.agendaEntries ?? ""}
         />
         <Input
+          defaultValue={props.defaultValues?.speakerEntries}
           label="Intervenantes (une ligne = nom | role | bio)"
           name="speakerEntries"
           type="textarea"
-          defaultValue={props.defaultValues?.speakerEntries ?? ""}
         />
         <Input
+          defaultValue={props.defaultValues?.status ?? ""}
           label="Statut"
           name="status"
-          type="select"
-          defaultValue={props.defaultValues?.status ?? "draft"}
           options={[
-            { label: "Draft", value: "draft" },
-            { label: "Published", value: "published" },
-            { label: "Archived", value: "archived" }
+            { label: "Choisir un statut", value: "" },
+            { label: "Brouillon", value: "draft" },
+            { label: "Publie", value: "published" },
+            { label: "Archive", value: "archived" }
           ]}
+          required
+          type="select"
         />
         <Button type="submit">Enregistrer l&apos;evenement</Button>
       </form>

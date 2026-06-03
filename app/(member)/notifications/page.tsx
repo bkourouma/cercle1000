@@ -18,13 +18,13 @@ export default async function NotificationsPage() {
     }));
 
   return (
-    <div className="content-stack">
+    <div className="content-stack member-notifications-page">
       <Card variant="glass">
         <Badge variant="warning">Notifications</Badge>
-        <h1>Votre centre d&apos;activite</h1>
+        <h1>Votre centre d&apos;activité</h1>
         <p className="muted">
-          Retrouvez les alertes de paiement, de formation, de parrainage, d&apos;evenements
-          et les echanges communautaires qui meritent un retour rapide.
+          Retrouvez les alertes de paiement, de formation, de parrainage, d&apos;événements
+          et les échanges communautaires qui méritent un retour rapide.
         </p>
       </Card>
 

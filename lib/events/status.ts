@@ -11,13 +11,13 @@ export function getEventAccessLabel(accessPolicy: string) {
 export function getEventRegistrationLabel(status: EventRegistrationStatus) {
   switch (status) {
     case "confirmed":
-      return "Confirme";
+      return "Confirmé";
     case "waitlisted":
       return "Liste d'attente";
     case "cancelled":
-      return "Annule";
+      return "Annulé";
     case "attended":
-      return "Present";
+      return "Présent";
     case "missed":
       return "Absent";
     default:
@@ -26,5 +26,5 @@ export function getEventRegistrationLabel(status: EventRegistrationStatus) {
 }
 
 export function buildEventRosterSummary(actionType: string, eventTitle: string) {
-  return `Operation evenement ${actionType}: ${eventTitle}`;
+  return `Opération événement ${actionType}: ${eventTitle}`;
 }

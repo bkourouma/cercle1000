@@ -1,3 +1,6 @@
-export const dynamic = "force-dynamic";
+// Existing dependencies reused: Next.js redirect helper; public events are presented on /masterclasses.
+import { redirect } from "next/navigation";
 
-export { default } from "../events/page";
+export default function EvenementsRedirectPage() {
+  redirect("/masterclasses");
+}

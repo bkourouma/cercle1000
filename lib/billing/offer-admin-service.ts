@@ -38,7 +38,7 @@ export async function upsertAdminOffer(input: OfferAdminInput, actorUserId: stri
     userId: actorUserId,
     channel: "in_app",
     type: "admin_offer_saved",
-    payloadSummary: `Offre enregistree: ${offer.name}`
+    payloadSummary: `Offre enregistrée: ${offer.name}`
   });
 
   return offer;

@@ -39,6 +39,12 @@ export const ruleRepository = {
     });
   },
 
+  async deleteRule(ruleId: string) {
+    return db.referralRewardRule.delete({
+      where: { id: ruleId }
+    });
+  },
+
   async findActiveRuleForOffer(input: { offerSlug: string; offerType: string }) {
     const now = new Date();
     const rules = await db.referralRewardRule.findMany({

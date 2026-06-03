@@ -1,15 +1,16 @@
 import Link from "next/link";
 
-import { buttonClasses } from "@/components/ui/button";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
 
 const memberLinks = [
   { href: "/dashboard", label: "Tableau de bord" },
-  { href: "/mes-cours", label: "Mes cours" },
-  { href: "/evenements-membre", label: "Evenements" },
+  { href: "/courses", label: "Cursus" },
+  { href: "/formations", label: "Vidéos" },
+  { href: "/ressources", label: "Ressources" },
+  { href: "/evenements-membre", label: "Événements" },
   { href: "/referrals", label: "Parrainage" },
-  { href: "/communaute", label: "Communaute" },
-  { href: "/offres-membre", label: "Offres" },
+  { href: "/communaute", label: "Communauté" },
   { href: "/certifications", label: "Certifications" }
 ];
 

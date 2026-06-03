@@ -43,7 +43,13 @@ npm run dev
 ## Comptes de seed
 
 - Admin: `admin@cercle1000.local` / `Admin123!`
-- Membre: `member@cercle1000.local` / `Member123!`
+
+Par defaut, aucun compte membre n'est cree par le seed. Les comptes candidat,
+membre, invite et premium sont crees pendant la recette fonctionnelle afin de
+tester le parcours complet.
+
+Pour recreer les anciens comptes membres de demonstration, lancer explicitement
+le seed avec `SEED_DEMO_MEMBER_ACCOUNTS=true`.
 
 ## Scripts utiles
 

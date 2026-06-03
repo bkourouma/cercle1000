@@ -20,7 +20,7 @@ export function Testimonials() {
       {testimonials.map((item) => (
         <Card key={item.author} variant="glass">
           <div className="feed-item__header">
-            <Avatar fallback={item.fallback} size="md" />
+            <Avatar fallback={item.fallback} size="md" status="online" />
             <div className="feed-item__meta">
               <strong>{item.author}</strong>
               <span className="muted">Membre Cercle1000</span>

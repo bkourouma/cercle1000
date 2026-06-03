@@ -51,14 +51,14 @@ export default async function BillingHistoryPage({ searchParams }: BillingHistor
         <Badge variant="premium">Historique</Badge>
         <h1>Transactions et confirmations</h1>
         <p className="muted">
-          Utilisez le flux sandbox ci-dessous pour confirmer ou echouer une transaction en attente.
+          Utilisez le flux sandbox ci-dessous pour confirmer ou échouer une transaction en attente.
         </p>
       </Card>
 
       {pendingReference ? (
         <Card>
           <h2>Confirmation sandbox</h2>
-          <p className="muted">Reference: {pendingReference}</p>
+          <p className="muted">Référence : {pendingReference}</p>
           <div className="button-row">
             <form action={confirmPaymentAction}>
               <input name="providerReference" type="hidden" value={pendingReference} />
@@ -69,7 +69,7 @@ export default async function BillingHistoryPage({ searchParams }: BillingHistor
             <form action={failPaymentAction}>
               <input name="providerReference" type="hidden" value={pendingReference} />
               <Button type="submit" variant="outline">
-                Marquer en echec
+                Marquer en échec
               </Button>
             </form>
           </div>
@@ -84,7 +84,7 @@ export default async function BillingHistoryPage({ searchParams }: BillingHistor
               <th>Offre</th>
               <th>Statut</th>
               <th>Montant</th>
-              <th>Recu</th>
+              <th>Reçu</th>
             </tr>
           </thead>
           <tbody>

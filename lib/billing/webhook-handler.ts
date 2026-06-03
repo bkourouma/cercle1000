@@ -29,10 +29,13 @@ export async function processProviderWebhook(event: ProviderEvent) {
   }
 
   if (transaction.status === "confirmed") {
+    const qualifiedReferral = await qualifyReferralFromTransaction(transaction);
+
     return {
       accepted: true,
       duplicate: true,
-      providerReference: event.providerReference
+      providerReference: event.providerReference,
+      qualifiedReferralId: qualifiedReferral?.id ?? null
     };
   }
 
@@ -43,9 +46,11 @@ export async function processProviderWebhook(event: ProviderEvent) {
   });
   const entitlements =
     event.status === "confirmed" ? await activateEntitlementsForPayment(event.providerReference) : [];
+  const updatedTransaction =
+    event.status === "confirmed" ? await findTransactionByReference(event.providerReference) : null;
   const qualifiedReferral =
-    event.status === "confirmed"
-      ? await qualifyReferralFromTransaction(transaction)
+    updatedTransaction && event.status === "confirmed"
+      ? await qualifyReferralFromTransaction(updatedTransaction)
       : null;
   const revokedReferral =
     event.status === "refunded"

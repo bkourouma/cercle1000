@@ -7,7 +7,7 @@ export async function getReferralShareContext(userId: string) {
 
   return {
     programMessage:
-      "Invitez un nouveau membre, qualifiez son premier achat et suivez vos recompenses depuis votre espace membre.",
+      "Invitez un nouveau membre, qualifiez son premier achat et suivez vos récompenses depuis votre espace membre.",
     queryParam: env.REFERRAL_QUERY_PARAM,
     referralCode: profile.referralCode,
     shareLink: profile.shareLink

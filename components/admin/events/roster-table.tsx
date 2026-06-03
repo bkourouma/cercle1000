@@ -1,4 +1,4 @@
-import { buttonClasses } from "@/components/ui/button";
+import { buttonClasses } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { getEventRegistrationLabel } from "@/lib/events/status";
@@ -42,16 +42,16 @@ export function RosterTable(props: {
                         type="select"
                         defaultValue={item.status}
                         options={[
-                          { label: "Confirme", value: "confirmed" },
+                          { label: "Confirmé", value: "confirmed" },
                           { label: "Liste d'attente", value: "waitlisted" },
-                          { label: "Annule", value: "cancelled" },
-                          { label: "Present", value: "attended" },
+                          { label: "Annulé", value: "cancelled" },
+                          { label: "Présent", value: "attended" },
                           { label: "Absent", value: "missed" }
                         ]}
                       />
                       <Input label="Raison" name="reason" type="textarea" />
                       <button className={buttonClasses({ size: "sm", variant: "outline" })} type="submit">
-                        Mettre a jour
+                        Mettre à jour
                       </button>
                     </form>
                   </td>
@@ -59,7 +59,7 @@ export function RosterTable(props: {
               ))
             ) : (
               <tr>
-                <td colSpan={4}>Aucune inscription a gerer.</td>
+                <td colSpan={4}>Aucune inscription à gérer.</td>
               </tr>
             )}
           </tbody>

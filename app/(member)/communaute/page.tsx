@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 import {
   CommunityFeed,
@@ -7,6 +8,7 @@ import {
   ReplyThread,
   TopicFilter
 } from "@/components/member/community";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { requireSession } from "@/lib/auth/server-auth";
@@ -49,6 +51,8 @@ function mapActivePost(
   };
 }
 
+const levels = ["Bronze", "Argent", "Or", "Platine"] as const;
+
 export default async function CommunityPage(props: CommunityPageProps) {
   const session = await requireSession("member_free");
   const searchParams = props.searchParams ? await props.searchParams : {};
@@ -68,6 +72,13 @@ export default async function CommunityPage(props: CommunityPageProps) {
       type: item.type
     }));
 
+  const activeMembers = Array.from(new Set(feed.items.map((item) => item.authorLabel)))
+    .slice(0, 4)
+    .map((authorLabel, index) => ({
+      authorLabel,
+      level: levels[index % levels.length]
+    }));
+
   async function createPostAction(formData: FormData) {
     "use server";
 
@@ -78,12 +89,13 @@ export default async function CommunityPage(props: CommunityPageProps) {
       topicSlugs: formData.getAll("topicSlugs").map(String).filter(Boolean)
     });
 
-    await createCommunityPost(session.user!.id, payload);
+    const post = await createCommunityPost(session.user!.id, payload);
     revalidatePath("/communaute");
     revalidatePath("/dashboard");
     revalidatePath("/notifications");
     revalidatePath("/admin/community");
-    revalidatePath("/admin/analytics");
+    revalidatePath("/admin");
+    redirect(`/communaute?post=${post.id}&posted=${Date.now()}#discussion-${post.id}`);
   }
 
   async function createReplyAction(formData: FormData) {
@@ -100,13 +112,16 @@ export default async function CommunityPage(props: CommunityPageProps) {
     revalidatePath("/dashboard");
     revalidatePath("/notifications");
     revalidatePath("/admin/community");
-    revalidatePath("/admin/analytics");
+    revalidatePath("/admin");
+    redirect(`/communaute?post=${postId}&replied=${Date.now()}#reply-${postId}`);
   }
 
   return (
-    <div className="content-stack">
+    <div className="content-stack member-community-page">
       <Card variant="highlighted">
-        <Badge variant="new">Communaute</Badge>
+        <Badge dot variant="new">
+          Communauté
+        </Badge>
         <h1>Le feed des membres en action</h1>
         <p className="muted">
           Partagez des retours terrain, posez vos questions et revenez directement dans la bonne
@@ -116,14 +131,35 @@ export default async function CommunityPage(props: CommunityPageProps) {
 
       <TopicFilter activeTopic={searchParams.topic} topics={feed.topics} />
 
-      <div className="two-column">
-        <PostComposer action={createPostAction} topics={feed.topics} />
-        <CommunityNotificationList items={communityNotifications} />
-      </div>
+      <div className="two-column community-page-grid">
+        <div className="content-stack">
+          <PostComposer action={createPostAction} topics={feed.topics} />
+          <CommunityFeed activePostId={activePost?.id} items={feed.items} />
+        </div>
 
-      <div className="two-column">
-        <CommunityFeed activePostId={activePost?.id} items={feed.items} />
-        <ReplyThread action={createReplyAction} activePost={activePost} />
+        <div className="content-stack">
+          <CommunityNotificationList items={communityNotifications} />
+          <Card variant="glass">
+            <div className="panel-header">
+              <Badge dot variant="level">
+                Membres actifs
+              </Badge>
+              <h2>Leaders de la semaine</h2>
+            </div>
+            <div className="feed-list">
+              {activeMembers.map((member) => (
+                <div key={member.authorLabel} className="feed-row">
+                  <div className="feed-item__header">
+                    <Avatar fallback={member.authorLabel} size="sm" status="online" />
+                    <strong>{member.authorLabel}</strong>
+                  </div>
+                  <Badge variant="level">{member.level}</Badge>
+                </div>
+              ))}
+            </div>
+          </Card>
+          <ReplyThread action={createReplyAction} activePost={activePost} />
+        </div>
       </div>
     </div>
   );

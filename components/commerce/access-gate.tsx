@@ -16,15 +16,15 @@ export function AccessGate({ entitlements }: AccessGateProps) {
 
   return (
     <Card variant="highlighted">
-      <Badge variant="premium">Acces premium</Badge>
+      <Badge variant="premium">Accès premium</Badge>
       <h2>
         {hasPremium
           ? "Vos droits premium sont actifs."
-          : "Debloquez les modules reserves et les ateliers payants."}
+          : "Débloquez les modules réservés et les ateliers payants."}
       </h2>
       <p className="muted">
         {hasPremium
-          ? "Votre dernier paiement confirme vous donne acces aux experiences premium et aux evenements reserves."
+          ? "Votre dernier paiement confirmé vous donne accès aux expériences premium et aux événements réservés."
           : "Les confirmations de paiement activent automatiquement vos droits."}
       </p>
     </Card>

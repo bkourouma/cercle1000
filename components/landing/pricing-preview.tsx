@@ -9,13 +9,13 @@ const plans = [
   {
     name: "Découverte",
     price: "0 XOF",
-    description: "Entrée gratuite pour découvrir la plateforme.",
+    description: "Entree gratuite pour decouvrir la plateforme.",
     features: ["Cours d'introduction", "Newsletter exclusive", "Accès communauté limitée"]
   },
   {
     name: "Pro",
     price: "15 000 XOF",
-    description: "Le coeur de l'expérience premium du Cercle.",
+    description: "Le cœur de l'expérience premium du Cercle.",
     features: ["Parcours complets", "Ateliers live", "Mobile Money et carte"],
     highlighted: true
   },
@@ -31,14 +31,18 @@ export function PricingPreview() {
   return (
     <SectionWrapper bg="darker">
       <div className="section-stack">
-        <div>
+        <div className="section-heading">
           <span className="eyebrow">Tarifs</span>
-          <h2>Des offres lisibles, immédiatement comparables et perçues comme premium.</h2>
+      <h2>Des offres lisibles, immédiatement comparables et perçues comme premium.</h2>
         </div>
         <div className="pricing-grid">
           {plans.map((plan) => (
-            <Card key={plan.name} variant={plan.highlighted ? "highlighted" : "default"}>
-              {plan.highlighted ? <Badge variant="premium">Plan recommande</Badge> : null}
+            <Card
+              key={plan.name}
+              className="pricing-card"
+              variant={plan.highlighted ? "highlighted" : "default"}
+            >
+              {plan.highlighted ? <Badge dot variant="premium">Plan recommande</Badge> : null}
               <h3>{plan.name}</h3>
               <div className="pricing-card__price">
                 {plan.price}
@@ -48,12 +52,12 @@ export function PricingPreview() {
               <ul className="feature-list">
                 {plan.features.map((feature) => (
                   <li key={feature}>
-                    <Check color="var(--color-primary-light)" size={18} />
+                    <Check color="var(--color-primary)" size={18} />
                     <span>{feature}</span>
                   </li>
                 ))}
               </ul>
-              <Button href="/tarifs" variant={plan.highlighted ? "accent" : "outline"}>
+              <Button href="/tarifs" variant={plan.highlighted ? "primary" : "secondary"}>
                 Explorer
               </Button>
             </Card>

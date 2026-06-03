@@ -12,13 +12,13 @@ const journey = [
   },
   {
     level: "02",
-    title: "Productivite metier",
+    title: "Productivité métier",
     badge: "Populaire",
     description: "Déployer des routines, prompts et templates directement utiles à son activité."
   },
   {
     level: "03",
-    title: "Execution premium",
+    title: "Exécution premium",
     badge: "Expert",
     description: "Consolider son positionnement, participer aux ateliers et monétiser plus vite."
   }
@@ -28,23 +28,31 @@ export function JourneySection() {
   return (
     <SectionWrapper id="parcours">
       <div className="section-stack">
-        <div className="button-row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
+        <div className="section-heading section-heading--split">
           <div className="section-stack" style={{ gap: "0.75rem" }}>
             <span className="eyebrow">Parcours</span>
             <h2>Une montée en puissance progressive, visible et motivante.</h2>
           </div>
-          <Button href="/programme" variant="ghost">
-            Voir le detail
+          <Button href="/programme" variant="outline">
+            Voir le détail
           </Button>
         </div>
 
-        <div className="timeline">
+        <div className="timeline timeline--cards">
           {journey.map((step) => (
             <div key={step.level} className="timeline-item">
               <Card variant="glass">
                 <div className="button-row" style={{ justifyContent: "space-between", alignItems: "center" }}>
                   <strong>{step.level}</strong>
-                  <Badge variant={step.badge === "Gratuit" ? "success" : step.badge === "Populaire" ? "premium" : "warning"}>
+                  <Badge
+                    variant={
+                      step.badge === "Gratuit"
+                        ? "success"
+                        : step.badge === "Populaire"
+                          ? "premium"
+                          : "warning"
+                    }
+                  >
                     {step.badge}
                   </Badge>
                 </div>

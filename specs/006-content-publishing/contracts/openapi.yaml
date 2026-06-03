@@ -1,0 +1,90 @@
+openapi: 3.1.0
+info:
+  title: Cercle1000 Content Publishing API
+  version: 0.1.0
+  description: Contracts for admin-managed content, blog publishing, featured blocks, and public editorial retrieval.
+servers:
+  - url: http://localhost:3000
+paths:
+  /api/admin/content:
+    get:
+      summary: List managed landing sections, featured blocks, FAQs, and testimonials
+      tags: [Admin Content]
+      responses:
+        "200":
+          description: Content operations list
+    post:
+      summary: Create or update a publishing entry or featured placement
+      tags: [Admin Content]
+      responses:
+        "200":
+          description: Content saved
+        "400":
+          description: Invalid publishing payload
+  /api/admin/content/{contentId}:
+    patch:
+      summary: Update one managed content entry, schedule, ordering, or SEO state
+      tags: [Admin Content]
+      parameters:
+        - in: path
+          name: contentId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Content updated
+        "404":
+          description: Content not found
+  /api/admin/blog:
+    get:
+      summary: List managed blog articles with editorial state and publication windows
+      tags: [Admin Blog]
+      responses:
+        "200":
+          description: Blog operations list
+    post:
+      summary: Create or update a blog article and SEO metadata
+      tags: [Admin Blog]
+      responses:
+        "200":
+          description: Blog article saved
+        "400":
+          description: Invalid article payload
+  /api/admin/blog/{postId}:
+    patch:
+      summary: Update one article status, publication window, or archive state
+      tags: [Admin Blog]
+      parameters:
+        - in: path
+          name: postId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Blog article updated
+        "404":
+          description: Article not found
+  /api/blog:
+    get:
+      summary: List publicly visible blog articles
+      tags: [Public Blog]
+      responses:
+        "200":
+          description: Public blog listing
+  /api/blog/{slug}:
+    get:
+      summary: Get one publicly visible blog article by slug
+      tags: [Public Blog]
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Blog detail
+        "404":
+          description: Blog article not found

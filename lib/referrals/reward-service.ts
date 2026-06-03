@@ -18,7 +18,7 @@ export function buildRewardSnapshot(input: {
       }),
       rewardType: input.referredBenefitType,
       rewardValue: input.referredBenefitValue,
-      statusReason: `Accorde par la regle ${input.ruleName}`
+      statusReason: `Accordé par la règle ${input.ruleName}`
     },
     referrerReward: {
       appliedRuleSnapshot: JSON.stringify({
@@ -29,7 +29,7 @@ export function buildRewardSnapshot(input: {
       }),
       rewardType: input.referrerBenefitType,
       rewardValue: input.referrerBenefitValue,
-      statusReason: `Accorde par la regle ${input.ruleName}`
+      statusReason: `Accordé par la règle ${input.ruleName}`
     }
   };
 }

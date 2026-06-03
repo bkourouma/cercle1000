@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Testimonials } from "@/components/shared/testimonials";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Divider } from "@/components/ui/divider";
 import { Input } from "@/components/ui/input";
 import { SectionWrapper } from "@/components/ui/section-wrapper";
 
@@ -15,8 +14,9 @@ type AuthFormProps = {
     defaultValue?: string;
     label: string;
     name: string;
+    options?: Array<{ label: string; value: string }>;
     placeholder?: string;
-    type?: "text" | "email" | "password";
+    type?: "email" | "password" | "select" | "text";
   }>;
   notice?: ReactNode;
   submitLabel: string;
@@ -38,21 +38,21 @@ export function AuthForm({
         <div className="auth-brand">
           <div className="section-stack" style={{ gap: "1rem" }}>
             <span className="eyebrow">Cercle des 1000</span>
-            <h1 className="display-title" style={{ fontSize: "clamp(2.5rem, 5vw, 4.5rem)" }}>
-              Une experience membre coherente du premier clic au dashboard.
+            <h1 className="display-title" style={{ fontSize: "clamp(2rem, 3.6vw, 3.1rem)", lineHeight: 1.12 }}>
+              Une bourse gratuite pour apprendre l&apos;IA avec sérieux.
             </h1>
             <p className="lead">
-              Formations, offres, evenements, communaute et progression personnelle dans une
-              interface premium, pensee pour inspirer confiance.
+          Formations, ressources, communauté panafricaine et progression personnelle pour les
+          membres sélectionnés du Cercle.
             </p>
           </div>
 
           <div className="quote-card">
             <p>
-              &quot;Le design donne immediatement le sentiment d&apos;entrer dans un programme haut
-              de gamme, structure et serieux.&quot;
+            &quot;Le design donne immédiatement le sentiment d&apos;entrer dans un programme haut
+            de gamme, structuré et sérieux, sans barrière économique.&quot;
             </p>
-            <p className="muted">Membre premium, cohorte pilote</p>
+            <p className="muted">Membre du Cercle, cohorte pilote</p>
           </div>
 
           <Testimonials />
@@ -61,7 +61,7 @@ export function AuthForm({
         <Card className="auth-card" variant="glass">
           <div className="section-stack" style={{ gap: "1rem" }}>
             <div>
-              <span className="eyebrow">Acces securise</span>
+        <span className="eyebrow">Accès sécurisé</span>
               <h2>{title}</h2>
               <p className="muted">{description}</p>
             </div>
@@ -69,23 +69,36 @@ export function AuthForm({
             {notice ? <div className="quote-card">{notice}</div> : null}
 
             <form action={action} className="form-stack">
-              {fields.map((field) => (
-                <Input
-                  key={field.name}
-                  defaultValue={field.defaultValue}
-                  label={field.label}
-                  name={field.name}
-                  placeholder={field.placeholder}
-                  type={field.type ?? "text"}
-                />
-              ))}
+              {fields.map((field) =>
+                field.type === "select" && field.options ? (
+                  <Input
+                    key={field.name}
+                    defaultValue={field.defaultValue}
+                    label={field.label}
+                    name={field.name}
+                    options={field.options}
+                    type="select"
+                  />
+                ) : (
+                  (() => {
+                    const type = field.type === "select" ? "text" : (field.type ?? "text");
+
+                    return (
+                      <Input
+                        key={field.name}
+                        defaultValue={field.defaultValue}
+                        label={field.label}
+                        name={field.name}
+                        placeholder={field.placeholder}
+                        type={type}
+                      />
+                    );
+                  })()
+                )
+              )}
 
               <Button type="submit">{submitLabel}</Button>
             </form>
-
-            <Divider label="ou" />
-
-            <Button variant="outline">Continuer avec Google</Button>
             {bottomLink}
           </div>
         </Card>

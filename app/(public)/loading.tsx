@@ -5,7 +5,7 @@ export default function PublicLoading() {
     <SectionWrapper>
       <div className="hero-panel" style={{ padding: "2.5rem" }}>
         <p className="eyebrow">Chargement</p>
-        <h1>Preparation de votre experience Cercle des 1000...</h1>
+      <h1>Préparation de votre expérience Cercle des 1000...</h1>
       </div>
     </SectionWrapper>
   );

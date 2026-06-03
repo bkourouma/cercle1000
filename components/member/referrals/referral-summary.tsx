@@ -16,16 +16,16 @@ export function ReferralSummary(props: {
       <Badge variant="premium">Parrainage</Badge>
       <h1>Invitez et suivez vos filleuls</h1>
       <p className="muted">
-        Partagez votre lien, accompagnez le premier achat et suivez vos recompenses.
+        Partagez votre lien, accompagnez le premier achat et suivez vos récompenses.
       </p>
       <div className="feed-list">
         <p>
-          <strong>Code:</strong> {props.referralCode}
+          <strong>Code :</strong> {props.referralCode}
         </p>
         <p className="muted">{props.shareLink}</p>
         <p className="muted">
-          {props.summary.invitedCount} invites - {props.summary.pendingCount} en attente -{" "}
-          {props.summary.qualifiedCount} qualifies - {props.summary.rewardedCount} recompenses
+          {props.summary.invitedCount} invités - {props.summary.pendingCount} en attente -{" "}
+          {props.summary.qualifiedCount} qualifiés - {props.summary.rewardedCount} récompensés
         </p>
       </div>
     </Card>

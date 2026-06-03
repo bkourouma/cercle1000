@@ -6,18 +6,18 @@ import { SectionWrapper } from "@/components/ui/section-wrapper";
 const values = [
   {
     icon: Layers3,
-    title: "Clarte pedagogique",
+    title: "Clarté pédagogique",
     description: "Chaque écran du produit doit guider l'action, pas demander un effort d'interprétation."
   },
   {
     icon: ShieldCheck,
-    title: "Experience premium",
+    title: "Expérience premium",
     description: "Dark-first, hiérarchie nette, signaux de confiance visibles et continuité graphique de bout en bout."
   },
   {
     icon: Handshake,
     title: "Activation business",
-    description: "Le contenu n'est pas isolé: il conduit vers les offres, événements et certifications."
+    description: "Le contenu n'est pas isolé : il conduit vers les offres, événements et certifications."
   }
 ];
 
@@ -25,7 +25,7 @@ export function ValuesSection() {
   return (
     <SectionWrapper bg="darker">
       <div className="section-stack">
-        <div>
+        <div className="section-heading">
           <span className="eyebrow">Valeurs</span>
           <h2>Une identité visuelle cohérente au service d&apos;une perception haut de gamme.</h2>
         </div>
@@ -35,7 +35,9 @@ export function ValuesSection() {
 
             return (
               <Card key={value.title} variant="glass">
-                <Icon size={22} />
+                <div className="icon-badge icon-badge--accent">
+                  <Icon size={22} />
+                </div>
                 <h3>{value.title}</h3>
                 <p className="muted">{value.description}</p>
               </Card>

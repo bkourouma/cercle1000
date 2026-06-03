@@ -18,7 +18,7 @@ if not exist "node_modules" (
 )
 
 echo [INFO] Lancement de l'application Cercle1000...
-echo [INFO] URL attendue: http://localhost:3000
+echo [INFO] URL attendue: http://localhost:3001
 start "Cercle1000 Dev Server" cmd /k "cd /d ""%~dp0"" && npm run dev"
 
 echo [INFO] Serveur de dev lance dans une nouvelle fenetre.

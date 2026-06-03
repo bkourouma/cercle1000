@@ -11,11 +11,11 @@ export default async function MemberEventsPage() {
   return (
     <div className="content-stack">
       <Card variant="glass">
-        <Badge variant="warning">Evenements membre</Badge>
+        <Badge variant="warning">Événements membre</Badge>
         <h1>Vos prochains rendez-vous</h1>
         <p className="muted">
           Explorez les ateliers, masterclass et replays disponibles selon votre niveau
-          d&apos;acces, puis suivez votre statut d&apos;inscription sans quitter l&apos;espace membre.
+          d&apos;accès, puis suivez votre statut d&apos;inscription sans quitter l&apos;espace membre.
         </p>
       </Card>
 

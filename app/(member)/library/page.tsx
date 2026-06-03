@@ -9,13 +9,13 @@ export default async function LibraryPage() {
   const items = await listLibraryResources(session.user!.id);
 
   return (
-    <>
+    <div className="content-stack member-library-page">
       <Card variant="glass">
-        <Badge variant="premium">Bibliotheque IA</Badge>
-        <h1>Ressources pratiques pretes a l'emploi</h1>
-        <p className="muted">La bibliotheque reflète maintenant vos droits et votre progression réelle.</p>
+        <Badge variant="premium">Bibliothèque IA</Badge>
+        <h1>Ressources pratiques prêtes à l'emploi</h1>
+        <p className="muted">La bibliothèque reflète maintenant vos droits et votre progression réelle.</p>
       </Card>
       <ResourceList items={items} />
-    </>
+    </div>
   );
 }

@@ -81,10 +81,25 @@ export async function getAdminEventBySlug(slug: string) {
   });
 
   if (!event) {
-    throw new NotFoundError("Event not found.");
+    throw new NotFoundError("Événement introuvable.");
   }
 
   return event;
+}
+
+export async function deleteAdminEvent(eventId: string) {
+  const event = await db.event.findUnique({
+    where: { id: eventId },
+    select: { id: true }
+  });
+
+  if (!event) {
+    throw new NotFoundError("Evenement introuvable.");
+  }
+
+  await db.event.delete({
+    where: { id: eventId }
+  });
 }
 
 export async function upsertAdminEvent(input: EventAdminInput, actorUserId: string) {
@@ -147,14 +162,14 @@ export async function upsertAdminEvent(input: EventAdminInput, actorUserId: stri
     actorUserId,
     eventId: event.id,
     eventTitle: event.title,
-    reason: "Evenement cree ou mis a jour."
+    reason: "Événement créé ou mis à jour."
   });
 
   if (input.replayUrl) {
     await publishEventReplay({
       actorUserId,
       eventId: event.id,
-      reason: "Replay publie depuis la fiche evenement.",
+      reason: "Replay publié depuis la fiche événement.",
       replayUrl: input.replayUrl
     });
   }
@@ -172,7 +187,7 @@ export async function updateAdminEventOperations(
   });
 
   if (!event) {
-    throw new NotFoundError("Event not found.");
+    throw new NotFoundError("Événement introuvable.");
   }
 
   const updated = await db.event.update({

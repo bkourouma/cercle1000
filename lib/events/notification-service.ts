@@ -10,7 +10,7 @@ export async function sendEventRegistrationNotification(input: {
   return queueNotification({
     actionUrl: `/evenements-membre`,
     channel: "in_app",
-    payloadSummary: `Votre inscription a "${input.eventTitle}" est ${getEventRegistrationLabel(input.status)}.`,
+    payloadSummary: `Votre inscription à "${input.eventTitle}" est ${getEventRegistrationLabel(input.status)}.`,
     referenceId: input.eventId,
     referenceType: "event",
     type: `event_${input.status}`,
@@ -27,7 +27,7 @@ export async function sendEventRosterStatusNotification(input: {
   return queueNotification({
     actionUrl: `/evenements-membre`,
     channel: "in_app",
-    payloadSummary: `Mise a jour de votre evenement "${input.eventTitle}": ${getEventRegistrationLabel(input.status)}.`,
+    payloadSummary: `Mise à jour de votre événement "${input.eventTitle}" : ${getEventRegistrationLabel(input.status)}.`,
     referenceId: input.eventId,
     referenceType: "event",
     type: `event_${input.status}`,

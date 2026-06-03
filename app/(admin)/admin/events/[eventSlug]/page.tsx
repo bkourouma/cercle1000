@@ -27,7 +27,7 @@ export default async function AdminEventDetailPage(props: AdminEventDetailPagePr
     await upsertAdminEvent(payload, session.user!.id);
     revalidatePath(`/admin/events/${eventSlug}`);
     revalidatePath("/admin/events");
-    revalidatePath("/admin/analytics");
+    revalidatePath("/admin");
     revalidatePath("/evenements-membre");
   }
 
@@ -46,7 +46,7 @@ export default async function AdminEventDetailPage(props: AdminEventDetailPagePr
     });
     revalidatePath(`/admin/events/${eventSlug}`);
     revalidatePath("/admin/events");
-    revalidatePath("/admin/analytics");
+    revalidatePath("/admin");
     revalidatePath("/evenements-membre");
     revalidatePath("/notifications");
   }
@@ -61,10 +61,10 @@ export default async function AdminEventDetailPage(props: AdminEventDetailPagePr
   return (
     <div className="content-stack">
       <Card variant="highlighted">
-        <Badge variant="premium">Operations evenement</Badge>
+        <Badge variant="premium">Opérations événement</Badge>
         <h1>{event.title}</h1>
         <p className="muted">
-          Gelez la capacite, gerez la liste d&apos;attente, marquez la presence et publiez le replay
+          Gelez la capacité, gérez la liste d&apos;attente, marquez la présence et publiez le replay
           sans sortir du back-office.
         </p>
       </Card>
@@ -90,7 +90,7 @@ export default async function AdminEventDetailPage(props: AdminEventDetailPagePr
           summary: event.summary,
           title: event.title
         }}
-        title="Mettre a jour l'evenement"
+        title="Mettre à jour l'événement"
       />
 
       <RosterTable

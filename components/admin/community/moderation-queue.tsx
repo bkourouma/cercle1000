@@ -1,6 +1,6 @@
-import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { buttonClasses } from "@/components/ui/button-styles";
 
 export function ModerationQueue(props: {
   action: (formData: FormData) => Promise<void>;
@@ -14,13 +14,13 @@ export function ModerationQueue(props: {
 }) {
   return (
     <Card>
-      <h2>File de moderation</h2>
-      <div className="feed-list">
+      <h2>File de modération</h2>
+      <div className="moderation-queue-grid">
         {props.items.length ? (
           props.items.map((item) => (
-            <div key={`${item.targetType}-${item.targetId}`}>
+            <div key={`${item.targetType}-${item.targetId}`} className="moderation-queue-card">
               <strong>
-                {item.targetType} - {item.authorLabel}
+                {item.targetType === "post" ? "Publication" : "Réponse"} | {item.authorLabel}
               </strong>
               <p className="muted">{item.visibilityStatus}</p>
               <p className="muted">{item.preview}</p>
@@ -29,8 +29,10 @@ export function ModerationQueue(props: {
                 <input name="targetType" type="hidden" value={item.targetType} />
                 <Input
                   label="Raison"
+                  minLength={5}
                   name="reason"
-                  placeholder="Expliquez cette moderation pour garder une piste claire."
+                  placeholder="Expliquez cette modération pour garder une piste claire."
+                  required
                   type="textarea"
                 />
                 <div className="button-row">
@@ -55,7 +57,7 @@ export function ModerationQueue(props: {
             </div>
           ))
         ) : (
-          <p className="muted">Aucune activite communautaire a moderer.</p>
+          <p className="muted">Aucune activité communautaire à modérer.</p>
         )}
       </div>
     </Card>

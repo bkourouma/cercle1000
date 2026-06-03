@@ -22,7 +22,7 @@ export function EventCatalog(props: {
     <div className="events-grid">
       {props.items.length ? (
         props.items.map((event) => (
-          <Card key={event.id} variant="glass">
+          <Card className="member-event-card" key={event.id} variant="glass">
             <div className="section-stack" style={{ gap: "0.75rem" }}>
               <div className="button-row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
                 <Badge variant="warning">{event.eventType}</Badge>
@@ -35,19 +35,19 @@ export function EventCatalog(props: {
               <p className="muted">
                 {new Date(event.startsAt).toLocaleString("fr-FR")} - {event.locationValue}
               </p>
-              <p className="muted">Places restantes: {event.remainingSeats}</p>
+              <p className="muted">Places restantes : {event.remainingSeats}</p>
               {event.registrationStatus ? (
-                <p className="muted">Votre statut: {getEventRegistrationLabel(event.registrationStatus as never)}</p>
+                <p className="muted">Votre statut : {getEventRegistrationLabel(event.registrationStatus as never)}</p>
               ) : null}
               <Button href={`/evenements-membre/${event.slug}`} variant="accent">
-                Voir le detail
+                Voir le détail
               </Button>
             </div>
           </Card>
         ))
       ) : (
         <Card>
-          <p className="muted">Aucun evenement a afficher pour le moment.</p>
+          <p className="muted">Aucun événement à afficher pour le moment.</p>
         </Card>
       )}
     </div>

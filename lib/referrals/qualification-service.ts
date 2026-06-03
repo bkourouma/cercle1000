@@ -46,9 +46,9 @@ export async function qualifyReferralFromTransaction(transaction: NonNullable<Aw
     referredBenefitType: activeRule?.referredBenefitType ?? "welcome_bonus",
     referredBenefitValue: activeRule?.referredBenefitValue ?? "Avantage de bienvenue",
     referrerBenefitType: activeRule?.referrerBenefitType ?? "growth_credit",
-    referrerBenefitValue: activeRule?.referrerBenefitValue ?? "Credit de parrainage",
+    referrerBenefitValue: activeRule?.referrerBenefitValue ?? "Crédit de parrainage",
     ruleId: activeRule?.id ?? null,
-    ruleName: activeRule?.name ?? "Regle par defaut"
+    ruleName: activeRule?.name ?? "Règle par défaut"
   });
 
   const qualified = await referralRepository.qualifyAttribution({
@@ -109,13 +109,13 @@ export async function revokeReferralQualificationFromProviderReference(providerR
 
   const updatedAttribution = await referralRepository.updateAttributionStatus({
     attributionId: attribution.id,
-    cancellationReason: "Qualification annulee apres remboursement ou reversal du paiement.",
+    cancellationReason: "Qualification annulée après remboursement ou reversal du paiement.",
     status: "revoked"
   });
 
   const updatedRewards = await referralRepository.updateRewardStatusesForAttribution({
     attributionId: attribution.id,
-    reason: "Revoque apres remboursement ou reversal du paiement qualifiant.",
+    reason: "Révoqué après remboursement ou reversal du paiement qualifiant.",
     status: "revoked"
   });
 

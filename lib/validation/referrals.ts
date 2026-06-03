@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+const emptyStringToUndefined = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
+
 export const referralResolveSchema = z.object({
   referralCode: z.string().trim().min(4).max(32),
   source: z.string().trim().min(1).default("share_link")
@@ -17,14 +20,20 @@ export const referralRuleSchema = z.object({
   name: z.string().trim().min(1),
   description: z.string().trim().optional(),
   status: z.enum(["draft", "active", "archived"]).default("draft"),
-  eligibleOfferScope: z.string().trim().min(1).default("*"),
+  eligibleOfferScope: z.preprocess(
+    emptyStringToUndefined,
+    z.string().trim().min(1).default("*")
+  ),
   effectiveFrom: z.string().datetime().optional(),
   effectiveTo: z.string().datetime().optional(),
   referrerBenefitType: z.string().trim().min(1),
   referrerBenefitValue: z.string().trim().min(1),
   referredBenefitType: z.string().trim().min(1),
   referredBenefitValue: z.string().trim().min(1),
-  reversalPolicy: z.string().trim().min(1).default("revoke_on_refund")
+  reversalPolicy: z.preprocess(
+    emptyStringToUndefined,
+    z.string().trim().min(1).default("revoke_on_refund")
+  )
 });
 
 export const referralRuleUpdateSchema = referralRuleSchema.partial().extend({

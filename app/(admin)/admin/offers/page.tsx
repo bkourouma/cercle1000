@@ -23,25 +23,25 @@ export default async function AdminOffersPage() {
   }
 
   return (
-    <div className="content-stack">
-      <Card variant="glass">
+    <div className="content-stack admin-offers-page">
+      <Card className="admin-offer-form-card" variant="glass">
         <Badge variant="premium">Offres</Badge>
         <h1>Offres commerciales</h1>
-        <form action={saveOfferAction} className="form-stack">
+        <form action={saveOfferAction} className="form-stack admin-offer-form">
           <Input label="Nom" name="name" />
           <Input label="Slug" name="slug" />
           <Input label="Type d'offre" name="offerType" />
           <Input label="Montant" name="priceAmount" type="text" />
           <Input label="Devise" name="priceCurrency" defaultValue="XOF" />
-          <Input label="Frequence" name="billingInterval" />
+          <Input label="Fréquence" name="billingInterval" />
           <Input label="Pays cible" name="launchCountryScope" defaultValue="CI" />
           <Input
             label="Statut"
             name="status"
             options={[
-              { label: "Draft", value: "draft" },
-              { label: "Published", value: "published" },
-              { label: "Archived", value: "archived" }
+              { label: "Brouillon", value: "draft" },
+              { label: "Publié", value: "published" },
+              { label: "Archivé", value: "archived" }
             ]}
             type="select"
             defaultValue="draft"
